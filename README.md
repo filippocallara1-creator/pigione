@@ -3,7 +3,7 @@
 **Collections, reconciliation, split payouts, refunds and an agent with an on-chain spending limit, delivered where payers already are: WhatsApp. First market: rent.**
 
 **Track:** Money That Moves (Solana × Superteam UK) · ALFRD Hackathon, London, 5 December 2026
-**Live demo:** https://pigione.vercel.app · **Network:** Solana devnet, test funds only
+**Team:** Pigione · **Live demo:** https://pigione.vercel.app · **Demo video (2 min):** VIDEO_LINK · **Network:** Solana devnet, test funds only
 
 > *Pigione* is old Italian for "rent".
 
@@ -67,7 +67,7 @@ The engine is not real-estate specific: it takes a ledger of who owes what (a CS
 
 **First customer:** a small Rome property manager or agency with 20 to 100 flats let to international tenants. Our family company manages residential units in Rome, so we know this workflow first-hand.
 **Pricing idea:** €1 per flat per month, or 0.3% of collected rent.
-**First constraint to test before real money:** euro on/off-ramp for the landlord (EURC to an IBAN) and tenant onboarding to a wallet. In production we would use EURC and a provider such as the Solana Developer Platform for custody wallets and payouts.
+**The one change that would make it usable by our first customers:** euro on/off-ramp for the landlord (EURC to an IBAN) and tenant onboarding to a wallet. In production we would use EURC and a provider such as the Solana Developer Platform for custody wallets and payouts.
 
 ## What is mocked (honest list)
 
@@ -75,7 +75,8 @@ The engine is not real-estate specific: it takes a ledger of who owes what (a CS
 * **tEURC** is a test token we minted on devnet. It stands in for EURC.
 * **WhatsApp:** the chat interface is our own web UI styled as a chat. The "send from your phone" link opens real WhatsApp with the prefilled request. We used no WhatsApp Business API today.
 * **Tenants and phone numbers are fictional.** Numbers are in the Ofcom range reserved for drama, +44 7700 900xxx.
-* **The "Run rent day" button** simulates 37 tenants paying, including 3 deliberate exceptions (`lib/demo.js`).
+* **The "Run rent day" button** simulates 39 tenants paying: 36 exactly, plus 3 deliberate exceptions (half paid, wrong reference, overpaid); one tenant does not pay (`lib/demo.js`).
+* **The maintenance agent** is rule-based (per-job limit from `contractors.csv`, monthly cap enforced on-chain). It does not use a language model. Contractors and their invoices are fictional.
 
 ## Built today vs reused
 
@@ -90,6 +91,8 @@ npm install
 # Vercel env vars (devnet only, never real keys):
 #   PIGIONE_SEED=<any long random string>   derives the demo keypairs
 #   SETUP_KEY=<random string>               protects /api/setup
+#   SOLANA_RPC_URL=<devnet RPC URL>         optional, a dedicated devnet RPC (public ones rate-limit)
+#   PIGIONE_RUN=<label>                     optional, a fresh set of demo accounts from the same seed
 npx vercel dev
 # fund the landlord address with devnet SOL (faucet.solana.com), then:
 curl "http://localhost:3000/api/setup?key=$SETUP_KEY"

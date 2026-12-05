@@ -7,6 +7,7 @@ module.exports = async (req, res) => {
   try {
     // wallets for every unit in the files, including the ones still waiting for an answer
     const pack = loadPack({});
+    pack.contractorNames = require('../lib/pack').loadMaintenance({}).contractors.map((c) => c.name);
     const result = await chain.setup(pack);
     result.memoRequired = await chain.memoRequired();
     result.addresses = chain.addresses(pack);

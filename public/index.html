@@ -117,6 +117,8 @@ function chatList() {
   const qn = state.questions.length;
   const f = ($('#search').value || '').toLowerCase();
   let h = `<div class="chat ${current === 'agent' ? 'active' : ''}" data-c="agent"><div class="av" style="background:var(--ink)">P</div><div class="t"><div class="n">Pigione assistant ${qn ? `<span class="pill s-ask">${qn} need you</span>` : '<span class="pill s-paid">All clear</span>'}</div><div class="p">${state.invoices.length} invoices · ${eur(state.totals.received)} received</div></div></div>`;
+  const mt = state.maintenance; const mq = state.questions.filter((q) => q.kind === 'agent').length;
+  h += `<div class="chat ${current === 'agent-mnt' ? 'active' : ''}" data-c="agent-mnt"><div class="av" style="background:#6b4f8a">M</div><div class="t"><div class="n">Maintenance agent ${mq ? `<span class="pill s-ask">${mq} need you</span>` : `<span class="pill s-dist">${eur(mt.allowanceCents)} left</span>`}</div><div class="p">Pays contractors within limits · ${mt.jobs.length} invoices</div></div></div>`;
   state.invoices.filter((i) => !f || (i.tenant + ' ' + i.unit).toLowerCase().includes(f)).forEach((i, k) => {
     const dist = i.distributed > 0;
     h += `<div class="chat ${current === i.id ? 'active' : ''}" data-c="${i.id}"><div class="av" style="background:${colors[k % colors.length]}">${esc(i.tenant.split(' ').map((x) => x[0]).join('').slice(0, 2))}</div><div class="t"><div class="n">${esc(i.tenant)} <span class="pill ${dist ? 's-dist' : 's-' + i.status}">${dist ? 'Distributed' : statusLabel[i.status]}</span></div><div class="p">${esc(i.unit)} · ${esc(i.country)} · ${eur(i.totalCents)}</div></div></div>`;
@@ -134,7 +136,7 @@ function agentView() {
   if (s.ledger.length) {
     h += `<div class="m"><div class="h">Rent day so far</div>${exact.length} of ${inv.length} tenants paid exactly and are settled automatically. ${eur(s.totals.received)} of ${eur(s.totals.due)} received. ${s.questions.length ? `<b>${s.questions.length} things need you</b>, the rest I handled.` : 'Nothing needs you.'}</div>`;
   }
-  s.questions.forEach((q) => {
+  s.questions.filter((q) => q.kind !== 'agent').forEach((q) => {
     h += `<div class="m q"><div class="h">${q.kind === 'pack' ? 'In your files' : 'On the chain'}</div>${esc(q.text)}${(q.evidence || []).map((e) => tx(e)).join('')}`;
     if (q.options.length) h += `<div class="opts">${q.options.slice(0, 6).map((o) => `<button data-q="${esc(q.id)}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('')}${q.options.length > 6 ? `<select data-q="${esc(q.id)}"><option>Other tenant…</option>${q.options.slice(6).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>` : ''}</div>`;
     else h += `<div class="note" style="margin-top:6px">Fix ${esc(src(q.source))} and press "Check the chain".</div>`;
@@ -147,6 +149,21 @@ function agentView() {
   const done = inv.filter((i) => i.distributed > 0);
   if (done.length) h += `<div class="m"><div class="h">Distributed</div>${done.length} rents paid out, ${eur(done.reduce((a, i) => a + i.distributed, 0))} in total.${tx(s.addresses.landlordAccountLink, 'full history')}</div>`;
   if (s.chainError) h += `<div class="m q">Could not read the chain right now: ${esc(s.chainError)}</div>`;
+  return h;
+}
+
+function qCard(q) {
+  return `<div class="m q"><div class="h">Needs you</div>${esc(q.text)}${(q.evidence || []).map((e) => tx(e, 'see the refused transaction')).join('')}<div class="opts">${q.options.map((o) => `<button data-q="${esc(q.id)}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></div>`;
+}
+function maintenanceView() {
+  const m = state.maintenance;
+  let h = `<div class="m"><div class="h">How I work</div>Contractors send their invoices on WhatsApp. I pay them from your account, up to the per-job limit in contractors.csv (${m.contractors.map((c) => `${esc(c.name)} ${eur(c.limitCents)}`).join(', ')}). Above that, I ask you.<br><br>My monthly budget is an <b>on-chain allowance</b> you gave me on your token account: ${eur(m.budgetCents)}. <b>${eur(m.allowanceCents)}</b> is left. If I tried to spend more, Solana itself would refuse.${tx('https://explorer.solana.com/address/' + m.agent + '?cluster=devnet', 'agent wallet')}</div>`;
+  m.jobs.forEach((j) => {
+    const st = { paid: 'Paid', 'needs-approval': 'Needs you', blocked: 'Refused on-chain', ready: 'Ready', declined: 'Declined', unknown: 'Unknown contractor' }[j.status];
+    h += `<div class="m ${j.status === 'paid' ? '' : 'me'}"><div class="h">${esc(j.contractor)} · ${eur(j.cents)} <span class="pill ${j.status === 'paid' ? 's-paid' : j.status === 'ready' ? 's-due' : 's-ask'}">${st}</span></div>${esc(j.description)} · ${esc(j.unit)} · invoice ${esc(j.invoiceRef)} · ${esc(j.date)}<div class="note">Amount from maintenance.csv line ${j.source.line}. Limit per job ${eur(j.limitCents)}.</div>${j.payment ? tx(j.payment.explorer, 'payment on Solana') : ''}${j.failures.map((f) => tx(f.explorer, 'refused attempt')).join('')}</div>`;
+  });
+  state.questions.filter((q) => q.kind === 'agent').forEach((q) => { h += qCard(q); });
+  if (m.jobs.some((j) => j.status === 'ready')) h += `<div class="m"><div class="opts" style="display:flex;gap:6px"><button class="btn green" id="agentrun">Let the agent pay ${m.jobs.filter((j) => j.status === 'ready').length} invoice(s)</button></div></div>`;
   return h;
 }
 
@@ -171,6 +188,7 @@ function side() {
   let h = `<div class="kpi"><small>Received this month</small><b>${eur(s.totals.received)}</b><div class="note">of ${eur(s.totals.due)} due</div><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
   <div class="kpi"><small>Needs you</small><b>${s.questions.length}</b><div class="note">out of ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats</div></div>
   <div class="kpi"><small>Paid out to co-owners and condominium</small><b>${eur(s.totals.distributed)}</b></div>
+  <div class="kpi"><small>Maintenance agent allowance left (on-chain)</small><b>${eur(s.maintenance.allowanceCents)}</b><div class="note">of ${eur(s.maintenance.budgetCents)} this month</div></div>
   <h3>On-chain ledger (Solana devnet)</h3>`;
   s.ledger.slice().reverse().slice(0, 40).forEach((e) => { h += `<div class="led"><span class="mm">${esc(e.memo || '(no note)')}</span><a class="tx" href="${e.explorer}" target="_blank">${e.cents > 0 ? '+' : ''}${eur(e.cents)}</a></div>`; });
   if (!s.ledger.length) h += `<div class="note">Nothing yet. Press "Run rent day".</div>`;
@@ -181,6 +199,7 @@ function side() {
 function render() {
   chatList(); side();
   const i = state.invoices.find((x) => x.id === current);
+  if (current === 'agent-mnt') { $('#toptitle').textContent = 'Maintenance agent'; $('#topsub').textContent = 'Spending limit enforced on Solana'; $('#msgs').innerHTML = maintenanceView(); bind(); return; }
   if (i) { $('#toptitle').textContent = i.tenant; $('#topsub').textContent = `${i.unit} · ${i.phone} · ${i.country}`; $('#msgs').innerHTML = tenantView(i); }
   else { current = 'agent'; $('#toptitle').textContent = 'Pigione assistant'; $('#topsub').textContent = 'Your rent, reconciled on Solana'; $('#msgs').innerHTML = agentView(); }
   bind();
@@ -192,6 +211,15 @@ function bind() {
     b[ev] = async () => {
       const id = b.dataset.q; const v = b.tagName === 'SELECT' ? b.value : b.dataset.v;
       if (id.startsWith('over:') && v === 'refund') return run('Refunding', () => api('/api/action', { type: 'refund', invoiceId: id.slice(5), answers }));
+      if (id.startsWith('block:')) {
+        const q = state.questions.find((x) => x.id === id); const jid = id.slice(6);
+        if (v === 'decline') { answers['mnt:' + jid] = 'decline'; saveAnswers(); return run('Declining', async () => {}); }
+        return run('Raising the allowance on-chain, then retrying', async () => {
+          await api('/api/action', { type: 'raise-allowance', cents: q.raiseCents, answers });
+          answers['retry:' + jid + ':' + q.failedCount] = 1; saveAnswers();
+          await api('/api/action', { type: 'agent-run', answers });
+        });
+      }
       answers[id] = v; saveAnswers(); run('Applying your answer', async () => {});
     };
   });
@@ -201,6 +229,7 @@ function bind() {
     const ready = state.invoices.filter((i) => i.actions.some((a) => a.type === 'distribute'));
     for (let k = 0; k < ready.length; k += 4) await Promise.all(ready.slice(k, k + 4).map((i) => api('/api/action', { type: 'distribute', invoiceId: i.id, answers })));
   });
+  const ar = $('#agentrun'); if (ar) ar.onclick = () => run('Agent is paying contractors', () => api('/api/action', { type: 'agent-run', answers }));
   const m = $('#msgs'); m.scrollTop = m.scrollHeight;
 }
 

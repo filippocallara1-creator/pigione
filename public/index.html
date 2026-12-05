@@ -111,13 +111,25 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 .top .who b,.top .who span{transition:opacity .2s}
 #topav{transition:transform .3s}.top.swap #topav{animation:avpop .4s ease}
 @keyframes avpop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:none}}
+
+.steps{display:flex;align-items:center;gap:6px;background:#fff;border-radius:14px;padding:12px 14px;max-width:640px;box-shadow:0 1px 0 rgba(0,0,0,.06);animation:pop .35s ease both}
+.steps em{flex:1;height:2px;min-width:12px;background:linear-gradient(90deg,var(--line),var(--line));border-radius:2px}
+.stp{display:flex;align-items:center;gap:8px;min-width:0}
+.stp i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:#eeebe3;color:var(--muted);flex:none;transition:all .4s cubic-bezier(.2,.8,.2,1)}
+.stp b{display:block;font-size:12.5px;white-space:nowrap}.stp span{display:block;font-size:11.5px;color:var(--muted);white-space:nowrap}
+.stp.done i{background:linear-gradient(135deg,#1d7a52,#14F195);color:#fff;transform:scale(1.05)}
+.stp.now i{background:var(--ink);color:#fff;box-shadow:0 0 0 0 rgba(153,69,255,.5);animation:ring 1.6s infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(153,69,255,.45)}100%{box-shadow:0 0 0 10px rgba(153,69,255,0)}}
+.brand h1 .sol{font-family:Inter,sans-serif;position:relative;top:-2px}
+.led.new{animation:ledin .6s ease}
+@keyframes ledin{from{background:#e6fbf1;transform:translateX(8px)}to{background:transparent;transform:none}}
 </style>
 </head>
 <body>
 <div class="splash" id="splash"><div class="sp"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0f1f19"/><path d="M22 50V16h12a11 11 0 0 1 0 22h-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="27" r="5" fill="url(#sg2)"/><path d="M14 50h20" stroke="url(#sg2)" stroke-width="4" stroke-linecap="round"/></svg><b>Pigione</b><small>Recurring receivables, reconciled on Solana</small></div></div>
 <div class="app">
   <aside class="list">
-    <header class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0f1f19"/><path d="M22 50V16h12a11 11 0 0 1 0 22h-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="27" r="5" fill="url(#sg)"/><path d="M14 50h20" stroke="url(#sg)" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Pigione</h1><small>Recurring receivables, reconciled on Solana <span class="sol">devnet</span></small></div></header>
+    <header class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0f1f19"/><path d="M22 50V16h12a11 11 0 0 1 0 22h-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="27" r="5" fill="url(#sg)"/><path d="M14 50h20" stroke="url(#sg)" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Pigione <span class="sol">devnet</span></h1><small>Recurring receivables, reconciled on Solana</small></div></header>
     <input class="search" id="search" placeholder="Search tenant or flat">
     <div class="chats" id="chats"></div>
   </aside>
@@ -252,7 +264,19 @@ function agentView() {
   const s = state; const inv = s.invoices;
   const exact = inv.filter((i) => i.status === 'paid' || i.status === 'settled');
   const ready = inv.filter((i) => i.actions.some((a) => a.type === 'distribute'));
-  let h = `<div class="m"><div class="h">I read your files</div>${s.files.map(esc).join(' and ')}: ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats. ${s.invoices.length} rent requests are ready for ${new Date(s.period.year, s.period.month - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}. Every amount is linked to the line of the file it came from (hover any number).<div class="opts" style="display:flex;gap:6px;margin-top:8px">${['leases.csv', 'payees.csv'].map((f) => `<button class="btn ghost" data-raw="${f}" data-lines="${s.questions.filter((q) => q.file === f).flatMap((q) => q.lines || []).join(',')}">Open ${f}</button>`).join('')}</div><div class="time">${s.today}</div></div>`;
+  const packQ = s.questions.filter((q) => q.kind === 'pack').length;
+  const chainQ = s.questions.filter((q) => q.kind !== 'pack' && q.kind !== 'agent').length;
+  const paidIn = s.ledger.some((e) => e.cents > 0);
+  const outDone = inv.some((i) => i.distributed > 0) && !ready.length;
+  const steps = [
+    ['Check the files', packQ === 0, packQ ? packQ + ' to confirm' : 'all clear'],
+    ['Collect the rent', paidIn, paidIn ? eur(s.totals.received) + ' in' : 'waiting'],
+    ['Handle exceptions', paidIn && chainQ === 0, !paidIn ? 'after rent day' : chainQ ? chainQ + ' need you' : 'all handled'],
+    ['Pay out', outDone, outDone ? eur(s.totals.distributed) + ' out' : ready.length ? ready.length + ' ready' : 'not yet'],
+  ];
+  const curStep = steps.findIndex((x) => !x[1]);
+  let h = `<div class="steps">${steps.map((x, k) => `<div class="stp ${x[1] ? 'done' : k === curStep ? 'now' : ''}"><i>${x[1] ? '&#10003;' : k + 1}</i><div><b>${x[0]}</b><span>${x[2]}</span></div></div>`).join('<em></em>')}</div>`;
+  h += `<div class="m"><div class="h">I read your files</div>${s.files.map(esc).join(' and ')}: ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats. ${s.invoices.length} rent requests are ready for ${new Date(s.period.year, s.period.month - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}. Every amount is linked to the line of the file it came from (hover any number).<div class="opts" style="display:flex;gap:6px;margin-top:8px">${['leases.csv', 'payees.csv'].map((f) => `<button class="btn ghost" data-raw="${f}" data-lines="${s.questions.filter((q) => q.file === f).flatMap((q) => q.lines || []).join(',')}">Open ${f}</button>`).join('')}</div><div class="time">${s.today}</div></div>`;
   h += `<div class="m"><div class="h">Where the money goes</div>Condominium charges go to <b>${esc(s.payees.find((p) => p.receives === 'charges')?.name)}</b>, the rent is split ${s.payees.filter((p) => p.receives === 'rent').map((p) => `${p.sharePct}% to ${esc(p.name)}`).join(' and ')} (payees.csv). Your receiving account only accepts transfers that carry an invoice ID on-chain, so no euro arrives unexplained.${tx(s.addresses.landlordAccountLink, 'see the account')}</div>`;
   if (s.ledger.length) {
     h += `<div class="m"><div class="h">Rent day so far</div>${exact.length} of ${inv.length} tenants paid exactly and are settled automatically. ${eur(s.totals.received)} of ${eur(s.totals.due)} received. ${s.questions.length ? `<b>${s.questions.length} things need you</b>, the rest I handled.` : 'Nothing needs you.'}</div>`;
@@ -306,7 +330,7 @@ function tenantView(i) {
   return h;
 }
 
-const prevK = {};
+const prevK = {}; const seenLed = new Set();
 function countUp() {
   document.querySelectorAll('[data-k]').forEach((el) => {
     const k = el.dataset.k; const to = +el.dataset.c; const from = prevK[k] ?? to; prevK[k] = to;
@@ -324,10 +348,11 @@ function side() {
   <div class="kpi"><small>Paid out to co-owners and condominium</small><b data-k="dist" data-c="${s.totals.distributed}">${eur(s.totals.distributed)}</b></div>
   <div class="kpi"><small>Maintenance agent allowance left (on-chain)</small><b data-k="allow" data-c="${s.maintenance.allowanceCents}">${eur(s.maintenance.allowanceCents)}</b><div class="note">of ${eur(s.maintenance.budgetCents)} this month</div></div>
   <h3>On-chain ledger (Solana devnet)</h3>`;
-  s.ledger.slice().reverse().slice(0, 40).forEach((e) => { h += `<div class="led"><span class="mm">${esc(e.memo || '(no note)')}</span><a class="tx" href="${e.explorer}" target="_blank">${e.cents > 0 ? '+' : ''}${eur(e.cents)}</a></div>`; });
+  s.ledger.slice().reverse().slice(0, 40).forEach((e) => { const isNew = seenLed.size && !seenLed.has(e.signature); h += `<div class="led${isNew ? ' new' : ''}"><span class="mm">${esc(e.memo || '(no note)')}</span><a class="tx" href="${e.explorer}" target="_blank">${e.cents > 0 ? '+' : ''}${eur(e.cents)}</a></div>`; });
   if (!s.ledger.length) h += `<div class="note">Nothing yet. Press "Run rent day".</div>`;
   h += `<h3>How to check any number</h3><div class="note">Amounts owed come from your files (hover them). Amounts received and paid out come only from Solana, read again on every refresh. Nothing is stored anywhere else.</div>`;
   $('#side').innerHTML = h;
+  s.ledger.forEach((e) => seenLed.add(e.signature));
   countUp();
 }
 

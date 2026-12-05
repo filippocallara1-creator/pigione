@@ -1,4 +1,6 @@
-# Pigione: rent that settles itself, on WhatsApp
+# Pigione: recurring receivables that reconcile themselves, on Solana
+
+**Collections, reconciliation, split payouts, refunds and an agent with an on-chain spending limit, delivered where payers already are: WhatsApp. First market: rent.**
 
 **Track:** Money That Moves (Solana × Superteam UK) · ALFRD Hackathon, London, 5 December 2026
 **Live demo:** https://pigione.vercel.app · **Network:** Solana devnet, test funds only
@@ -17,6 +19,8 @@ Pigione reads the landlord's own spreadsheet, sends every tenant a rent request 
 | A tenant paying an invoice (memo = invoice ID) | `PAYMENT_TX_LINK` |
 | A split to co-owners and condominium in one transaction (memo = `SPLIT <invoice>`) | `SPLIT_TX_LINK` |
 | A refund of an overpayment (memo = `REFUND <invoice>`) | `REFUND_TX_LINK` |
+| The maintenance agent paying a contractor as on-chain delegate (memo = `MAINT ...`) | `AGENT_TX_LINK` |
+| The same agent **refused by the token program** for exceeding its monthly allowance | `AGENT_REFUSED_TX_LINK` |
 
 Token: `tEURC`, a Token-2022 test euro stablecoin created for this demo on devnet (6 decimals). Mint: `MINT_ADDRESS`.
 The in-app ledger (right column) is read from Solana on every refresh, and every amount links to its transaction.
@@ -36,7 +40,8 @@ The in-app ledger (right column) is read from Solana on every refresh, and every
    * **Unknown reference:** pick the tenant it belongs to, or ignore it.
    * **Late payment:** send a reminder.
 6. **Split.** Settled rent is paid out in one transaction per flat. Condominium charges go to the condominium and the rent goes to the co-owners by their share in `payees.csv`. Rounding is explicit, not hidden.
-7. **Retries are safe.** Before any payment or payout, Pigione re-reads the chain. Tapping "Pay" again on a settled invoice, or "Distribute" twice, is refused with a link to the existing transaction. Nothing is sent twice.
+7. **Agent with a spending limit.** A maintenance agent pays contractors' invoices (`pack/maintenance.csv`). It may pay alone up to the per-job limit in `pack/contractors.csv`. Above that, it asks the landlord. Its monthly budget is not a number in our code: it is an SPL **delegate allowance** on the landlord's token account. When the agent tries to exceed it, the token program rejects the transfer, and the refused transaction is on the explorer.
+8. **Retries are safe.** Before any payment or payout, Pigione re-reads the chain. Tapping "Pay" again on a settled invoice, or "Distribute" twice, is refused with a link to the existing transaction. Nothing is sent twice.
 
 ## Engineering decision worth a look
 
@@ -49,6 +54,10 @@ We made the **blockchain the only source of truth** for money, and the **files t
 * **Audience (JTBD).** "On rent day, know who paid, chase only who didn't, and pay the owners correctly, without opening the bank statement."
 * **Friction.** Exceptions buried in volume: foreign transfers with no reference, partial payments, duplicates, rows nobody updated.
 * **Tactical.** Required on-chain references, automatic reconciliation, questions only for exceptions, and split plus refund in one tap. The moat is the reconciliation rules and the WhatsApp relationship with tenants.
+
+## Beyond rent
+
+The engine is not real-estate specific: it takes a ledger of who owes what (a CSV), issues on-chain-referenced payment requests, reconciles what arrives, routes the money to the right recipients and escalates only the exceptions. The same flow fits gym memberships, school fees, coworking desks, B2B subscriptions or freelancer invoices. Only the input file changes.
 
 ## Commercial potential
 

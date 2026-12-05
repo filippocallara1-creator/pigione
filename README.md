@@ -15,14 +15,18 @@ Pigione reads the landlord's own spreadsheet, sends every tenant a rent request 
 
 | What | Where |
 | --- | --- |
-| Receiving account (memo required on every incoming transfer, Token-2022 extension) | `LANDLORD_ACCOUNT_LINK` |
-| A tenant paying an invoice (memo = invoice ID) | `PAYMENT_TX_LINK` |
-| A split to co-owners and condominium in one transaction (memo = `SPLIT <invoice>`) | `SPLIT_TX_LINK` |
-| A refund of an overpayment (memo = `REFUND <invoice>`) | `REFUND_TX_LINK` |
-| The maintenance agent paying a contractor as on-chain delegate (memo = `MAINT ...`) | `AGENT_TX_LINK` |
-| The same agent **refused by the token program** for exceeding its monthly allowance | `AGENT_REFUSED_TX_LINK` |
+| Receiving account (memo required on every incoming transfer, Token-2022 extension) | [7FCLjMac…](https://explorer.solana.com/address/7FCLjMacuD5CYAx6X6Zz2RWURp3bdPCc7GdV2oJjVNff?cluster=devnet) |
+| A tenant paying an invoice (memo = invoice ID) | [PIG-202612-INT01](https://explorer.solana.com/tx/2o8osT1B7HxaDFw8tikmJDsbQ8vycJ3fy8kBxig4e8mzgWWLWMMfkmtteEzW1AjkJVHJgMWbXgRLkUPH4SRVZF3b?cluster=devnet) |
+| A split to co-owners and condominium in one transaction (memo = `SPLIT <invoice>`) | [SPLIT PIG-202612-INT01](https://explorer.solana.com/tx/3AQWBn5oHgSW2ZeYsLXevn9FsaZDc6Mr7A2doLFfUum4Nb9ibyK9x5rXk5UpQXjpN5h7tHpyZE6j2q1JuvLhPAti?cluster=devnet) |
+| A refund of an overpayment (memo = `REFUND <invoice>`) | [REFUND PIG-202612-INT22](https://explorer.solana.com/tx/47xPKLZ1QkjYc8NCckrfYcPCcoCn2fHn52ciwM4oPCkt1nbLoHXDyfLKLmoB3HvKTvPDFc4Uzmuwsb9cqGVKHpRV?cluster=devnet) |
+| The maintenance agent paying a contractor as on-chain delegate (memo = `MAINT ...`) | [MAINT €120 plumber](https://explorer.solana.com/tx/2j9vf25xjwNJZJ7xwKTLeWpaNoZiDUDqVPGLUjgACbxwJXCQms3UULawq6xuNg2bfkh2x3m5Cc3dXK1yyXj39ymD?cluster=devnet) |
+| The same agent **refused by the token program** for exceeding its monthly allowance | [MAINT €480 refused, allowance €295 left](https://explorer.solana.com/tx/CVHJk15nkknC1C4RG3HvoohgV6AcpFmAUE9LrozafsEav9DejmotrdixBM44LZt4w7S8xjYzrnndHWQPkK6ENyA?cluster=devnet), then the landlord [raised the allowance](https://explorer.solana.com/tx/3t5sWrRLMVwJYxnUXwmZ8ioD7joMzTKUytBiTrTyJ6qTXy1M4xgLXYJakGmHzMwrn5ktZY7vvc4N1uvW884ckKRG?cluster=devnet) |
 
-Token: `tEURC`, a Token-2022 test euro stablecoin created for this demo on devnet (6 decimals). Mint: `MINT_ADDRESS`.
+A recorded human decision (which invoice an unexplained €1,235 belongs to) is also on-chain: [PIGIONE DECISION who:…](https://explorer.solana.com/tx/4ckPYR9Zuq9DmArHXGfzngdNuRmgYz2mkjDRfi2uSsRqoA85MBFjQLwZr5Z4anuvDp8sPWweB76GqfNu2E66cSXA?cluster=devnet). A second tap on Pay for INT01 was refused by the server after re-reading the chain; a second Distribute for INT01 was refused the same way.
+
+The links above are from our full test run. The live demo in the video runs on a fresh set of accounts (`PIGIONE_RUN`), so its links differ.
+
+Token: `tEURC`, a Token-2022 test euro stablecoin created for this demo on devnet (6 decimals). Mint: [`Dn3pD5SYt6enbuhAANS32wCbdh4TZA9YQFcCEPzNy3Ey`](https://explorer.solana.com/address/Dn3pD5SYt6enbuhAANS32wCbdh4TZA9YQFcCEPzNy3Ey?cluster=devnet).
 The in-app ledger (right column) is read from Solana on every refresh, and every amount links to its transaction.
 
 ## How it works

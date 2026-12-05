@@ -15,7 +15,7 @@ button{font:inherit;cursor:pointer}
 .app{display:grid;grid-template-columns:340px 1fr 330px;height:100vh}
 header.brand{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:Fraunces,serif;font-size:19px}
-.brand h1{font-family:Fraunces,serif;font-size:20px;margin:0}.brand small{display:block;color:var(--muted);font-size:12px}
+.brand h1{font-family:Fraunces,serif;font-size:20px;margin:0}.brand small{display:block;color:var(--muted);font-size:12px;white-space:nowrap}
 aside.list{border-right:1px solid var(--line);background:#fbfaf6;display:flex;flex-direction:column;min-height:0}
 .search{margin:10px 14px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;width:calc(100% - 28px)}
 .chats{overflow:auto;flex:1}
@@ -90,6 +90,7 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
   </aside>
   <main>
     <div class="top"><div class="av" id="topav" style="background:var(--ink)">P</div><div class="who"><b id="toptitle">Pigione assistant</b><span id="topsub"></span></div>
+      <button class="btn ghost" id="export" title="Reconciliation report for your accountant">Export report</button>
       <button class="btn ghost" id="refresh">Check the chain</button>
       <button class="btn green" id="rentday">Run rent day (demo)</button></div>
     <div class="msgs" id="msgs"></div>
@@ -339,10 +340,20 @@ function bind() {
 }
 
 $('#search').oninput = () => chatList();
+$('#export').onclick = () => {
+  const s = state; const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const head = ['Invoice', 'Flat', 'Tenant', 'Due date', 'Due EUR', 'Received EUR', 'Refunded EUR', 'Paid out EUR', 'Status', 'Payment transactions', 'Payout transactions'];
+  const rows = s.invoices.map((i) => [i.id, i.unit, i.tenant, i.dueDate, (i.totalCents / 100).toFixed(2), (i.received / 100).toFixed(2), (Math.abs(i.refunded) / 100).toFixed(2), (i.distributed / 100).toFixed(2), i.distributed > 0 ? 'distributed' : i.status, i.payments.map((p) => p.explorer).join(' '), i.splits.map((p) => p.explorer).join(' ')]);
+  const csv = [head, ...rows].map((r) => r.map(q).join(';')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv' }));
+  a.download = `pigione-report-${s.period.year}-${String(s.period.month).padStart(2, '0')}.csv`; a.click();
+  toast('Report downloaded: every line links to its Solana transaction.');
+};
 $('#refresh').onclick = () => run('Reading Solana', async () => {});
 $('#rentday').onclick = () => review({ title: 'Run rent day (demo)', confirm: 'Start', rows: [['Tenants paying', 'every invoice still unpaid'], ['Scenario', 'most pay exactly; one pays half, one overpays €100, one writes a free-text note, one does not pay']], note: 'Demo only: tenant wallets are server-side test keys. Every payment is a real devnet transaction.', action: () => api('/api/action', { type: 'rent-day', answers }) });
 const params = new URLSearchParams(location.search); if (params.get('pay')) current = params.get('pay');
-load().then(() => { $('#splash').style.opacity = 0; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
+const t0 = Date.now();
+load().then(() => new Promise((r) => setTimeout(r, Math.max(0, 1400 - (Date.now() - t0))))).then(() => { $('#splash').style.opacity = 0; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
 </script>
 </body>
 </html>

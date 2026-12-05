@@ -47,6 +47,8 @@ The in-app ledger (right column) is read from Solana on every refresh, and every
 7. **Agent with a spending limit.** A maintenance agent pays contractors' invoices (`pack/maintenance.csv`). It may pay alone up to the per-job limit in `pack/contractors.csv`. Above that, it asks the landlord. Its monthly budget is not a number in our code: it is an SPL **delegate allowance** on the landlord's token account. When the agent tries to exceed it, the token program rejects the transfer, and the refused transaction is on the explorer.
 8. **Retries are safe.** Before any payment or payout, Pigione re-reads the chain. Tapping "Pay" again on a settled invoice, or "Distribute" twice, is refused with a link to the existing transaction. Nothing is sent twice.
 
+**Export for the accountant.** One click downloads a reconciliation report (CSV): every invoice with amount due, received, refunded and paid out, and the Solana transaction links behind each number.
+
 ## Engineering decision worth a look
 
 We made the **blockchain the only source of truth** for money, and the **files the only source of truth** for what is owed. `lib/reconcile.js` is a pure function `(files, chain history, landlord answers) -> state`, so every number on screen can be recomputed by anyone from the CSVs and the explorer. Required memos (Token-2022 MemoTransfer) move "every payment has a reference" from a convention into a rule enforced by the token program.

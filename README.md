@@ -3,7 +3,7 @@
 **Collections, reconciliation, split payouts, refunds and an agent with an on-chain spending limit, delivered where payers already are: WhatsApp. First market: rent.**
 
 **Track:** Money That Moves (Solana × Superteam UK) · ALFRD Hackathon, London, 5 December 2026
-**Team:** Pigione · **Live demo:** https://pigione.vercel.app · **Demo video (2 min):** VIDEO_LINK · **Network:** Solana devnet, test funds only
+**Team:** Pigione · **Live demo:** https://pigione.vercel.app · **Demo video (2 min):** https://youtu.be/ESXyFD9IPZ8 · **Network:** Solana devnet, test funds only
 
 > *Pigione* is old Italian for "rent".
 

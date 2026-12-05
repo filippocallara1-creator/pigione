@@ -7,6 +7,10 @@
 
 > *Pigione* is old Italian for "rent".
 
+![Rent day: 36 tenants settled automatically, only 4 exceptions need a human](docs/rent-day.jpg)
+
+![The maintenance agent is refused by the token program when it exceeds its on-chain allowance](docs/agent-refused.jpg)
+
 A property manager in Rome has 40 flats, most of them let to foreign students and workers. Every month they chase international bank transfers that arrive late, eaten by fees, with the wrong amount or no reference at all. Then someone spends hours working out who paid what and how much goes to each co-owner and to the building's condominium.
 
 Pigione reads the landlord's own spreadsheet, sends every tenant a rent request on WhatsApp and gets them paid in euros on Solana in seconds. It reconciles every payment on-chain by invoice ID, splits the money between co-owners and the condominium, and **only brings the exceptions to a human**.

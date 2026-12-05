@@ -78,6 +78,31 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 .brand{position:relative}.brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#9945FF,#14F195)}
 .bar i{background:linear-gradient(90deg,var(--accent),#14F195)}
 .sol{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(90deg,#9945FF,#14F195);vertical-align:middle;margin-left:6px}
+
+/* motion and polish */
+.chat{transition:background .18s ease, transform .18s ease;position:relative}
+.chat:hover{transform:translateX(2px)}
+.chat.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:linear-gradient(180deg,#9945FF,#14F195)}
+.msgs .m{animation:pop .35s cubic-bezier(.2,.8,.2,1) both}
+.msgs .m:nth-child(2){animation-delay:.04s}.msgs .m:nth-child(3){animation-delay:.08s}.msgs .m:nth-child(4){animation-delay:.12s}.msgs .m:nth-child(5){animation-delay:.16s}.msgs .m:nth-child(6){animation-delay:.2s}.msgs .m:nth-child(n+7){animation-delay:.24s}
+.m{transition:box-shadow .2s ease, transform .2s ease}.m:hover{box-shadow:0 6px 18px rgba(17,34,27,.08)}
+.q .opts button{transition:all .15s ease}.q .opts button:hover{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-1px)}
+.btn{transition:transform .12s ease, box-shadow .2s ease, background .2s ease}
+.btn:hover{box-shadow:0 6px 16px rgba(17,34,27,.15);transform:translateY(-1px)}
+.btn.green{background:linear-gradient(135deg,#1d7a52,#14a56b)}
+.kpi{transition:transform .2s ease, box-shadow .2s ease}.kpi:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(17,34,27,.07)}
+.kpi b{display:inline-block;transition:color .3s}.kpi b.bump{color:var(--accent)}
+.bar i{background-size:200% 100%;animation:shine 2.4s linear infinite;background-image:linear-gradient(90deg,var(--accent),#14F195,var(--accent))}
+@keyframes shine{to{background-position:-200% 0}}
+.st.ok{animation:okpulse .9s ease}
+@keyframes okpulse{0%{box-shadow:0 0 0 0 rgba(20,241,149,.45)}100%{box-shadow:0 0 0 14px rgba(20,241,149,0)}}
+.st:not(.ok):not(.bad){background:linear-gradient(90deg,#fff 0%,#f1f6ff 50%,#fff 100%);background-size:200% 100%;animation:pop .3s ease, shine 1.4s linear infinite}
+.ov{backdrop-filter:blur(3px)}
+.modal{animation:modalin .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes modalin{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.toast{transform:translate(-50%,12px);transition:opacity .25s, transform .25s}.toast.on{transform:translate(-50%,0)}
+.led{transition:background .2s}.led:hover{background:#f3f0e8}
+.splash{transition:opacity .6s ease, transform .6s ease}
 </style>
 </head>
 <body>
@@ -268,17 +293,29 @@ function tenantView(i) {
   return h;
 }
 
+const prevK = {};
+function countUp() {
+  document.querySelectorAll('[data-k]').forEach((el) => {
+    const k = el.dataset.k; const to = +el.dataset.c; const from = prevK[k] ?? to; prevK[k] = to;
+    if (from === to) return;
+    el.classList.add('bump'); const t0 = performance.now(); const d = 900;
+    const step = (t) => { const p = Math.min(1, (t - t0) / d); const e = 1 - Math.pow(1 - p, 3); el.textContent = eur(Math.round(from + (to - from) * e)); if (p < 1) requestAnimationFrame(step); else setTimeout(() => el.classList.remove('bump'), 300); };
+    requestAnimationFrame(step);
+  });
+}
+
 function side() {
   const s = state; const pct = s.totals.due ? Math.round((s.totals.received / s.totals.due) * 100) : 0;
-  let h = `<div class="kpi"><small>Received this month</small><b>${eur(s.totals.received)}</b><div class="note">of ${eur(s.totals.due)} due</div><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
+  let h = `<div class="kpi"><small>Received this month</small><b data-k="rec" data-c="${s.totals.received}">${eur(s.totals.received)}</b><div class="note">of ${eur(s.totals.due)} due</div><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
   <div class="kpi"><small>Which payments need my attention today?</small><b>${s.questions.length}</b><div class="note">out of ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats</div></div>
-  <div class="kpi"><small>Paid out to co-owners and condominium</small><b>${eur(s.totals.distributed)}</b></div>
-  <div class="kpi"><small>Maintenance agent allowance left (on-chain)</small><b>${eur(s.maintenance.allowanceCents)}</b><div class="note">of ${eur(s.maintenance.budgetCents)} this month</div></div>
+  <div class="kpi"><small>Paid out to co-owners and condominium</small><b data-k="dist" data-c="${s.totals.distributed}">${eur(s.totals.distributed)}</b></div>
+  <div class="kpi"><small>Maintenance agent allowance left (on-chain)</small><b data-k="allow" data-c="${s.maintenance.allowanceCents}">${eur(s.maintenance.allowanceCents)}</b><div class="note">of ${eur(s.maintenance.budgetCents)} this month</div></div>
   <h3>On-chain ledger (Solana devnet)</h3>`;
   s.ledger.slice().reverse().slice(0, 40).forEach((e) => { h += `<div class="led"><span class="mm">${esc(e.memo || '(no note)')}</span><a class="tx" href="${e.explorer}" target="_blank">${e.cents > 0 ? '+' : ''}${eur(e.cents)}</a></div>`; });
   if (!s.ledger.length) h += `<div class="note">Nothing yet. Press "Run rent day".</div>`;
   h += `<h3>How to check any number</h3><div class="note">Amounts owed come from your files (hover them). Amounts received and paid out come only from Solana, read again on every refresh. Nothing is stored anywhere else.</div>`;
   $('#side').innerHTML = h;
+  countUp();
 }
 
 function render() {
@@ -353,7 +390,7 @@ $('#refresh').onclick = () => run('Reading Solana', async () => {});
 $('#rentday').onclick = () => review({ title: 'Run rent day (demo)', confirm: 'Start', rows: [['Tenants paying', 'every invoice still unpaid'], ['Scenario', 'most pay exactly; one pays half, one overpays €100, one writes a free-text note, one does not pay']], note: 'Demo only: tenant wallets are server-side test keys. Every payment is a real devnet transaction.', action: () => api('/api/action', { type: 'rent-day', answers }) });
 const params = new URLSearchParams(location.search); if (params.get('pay')) current = params.get('pay');
 const t0 = Date.now();
-load().then(() => new Promise((r) => setTimeout(r, Math.max(0, 1400 - (Date.now() - t0))))).then(() => { $('#splash').style.opacity = 0; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
+load().then(() => new Promise((r) => setTimeout(r, Math.max(0, 1400 - (Date.now() - t0))))).then(() => { $('#splash').style.opacity = 0; $('#splash').style.transform = 'scale(1.04)'; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
 </script>
 </body>
 </html>

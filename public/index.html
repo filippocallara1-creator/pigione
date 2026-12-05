@@ -103,6 +103,14 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 .toast{transform:translate(-50%,12px);transition:opacity .25s, transform .25s}.toast.on{transform:translate(-50%,0)}
 .led{transition:background .2s}.led:hover{background:#f3f0e8}
 .splash{transition:opacity .6s ease, transform .6s ease}
+
+.swap{animation:swapin .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes swapin{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+::view-transition-old(root){animation:vtout .18s ease both}::view-transition-new(root){animation:vtin .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes vtout{to{opacity:0}}@keyframes vtin{from{opacity:0}}
+.top .who b,.top .who span{transition:opacity .2s}
+#topav{transition:transform .3s}.top.swap #topav{animation:avpop .4s ease}
+@keyframes avpop{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:none}}
 </style>
 </head>
 <body>
@@ -206,6 +214,11 @@ async function run(label, fn) {
   busy = false; document.querySelectorAll('.btn').forEach((b) => b.disabled = false);
 }
 
+function switchView() {
+  const go = () => { render(); const m = $('#msgs'); const t = $('.top'); [m, t].forEach((x) => { x.classList.remove('swap'); void x.offsetWidth; x.classList.add('swap'); }); };
+  if (document.startViewTransition) document.startViewTransition(go); else go();
+}
+
 function chatList() {
   const qn = state.questions.length;
   const f = ($('#search').value || '').toLowerCase();
@@ -217,7 +230,7 @@ function chatList() {
     h += `<div class="chat ${current === i.id ? 'active' : ''}" data-c="${i.id}"><div class="av" style="background:${colors[k % colors.length]}">${esc(i.tenant.split(' ').map((x) => x[0]).join('').slice(0, 2))}</div><div class="t"><div class="n">${esc(i.tenant)} <span class="pill ${dist ? 's-dist' : 's-' + i.status}">${dist ? 'Distributed' : statusLabel[i.status]}</span></div><div class="p">${esc(i.unit)} · ${esc(i.country)} · ${eur(i.totalCents)}</div></div></div>`;
   });
   $('#chats').innerHTML = h;
-  document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { current = el.dataset.c; flash = []; render(); });
+  document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { if (current === el.dataset.c) return; current = el.dataset.c; flash = []; switchView(); });
 }
 
 function decisionLabel(k, v) {

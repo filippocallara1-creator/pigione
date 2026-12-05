@@ -101,5 +101,6 @@ curl "http://localhost:3000/api/setup?key=$SETUP_KEY"
 ## Team contributions
 
 * **Filippo Callarà:** product, problem research (family property management in Rome), the reconciliation rules and the exception choices, demo and video.
-* **TEAMMATE 2:** _to fill_
-* **TEAMMATE 3:** _to fill_
+* **Karim:** _contribution to add_
+* **Yabludlah:** _contribution to add_
+* **Mike:** _contribution to add_

@@ -17,6 +17,9 @@
     "bs58": "^5.0.0"
   },
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
+  },
+  "overrides": {
+    "uuid": "^8.3.2"
   }
 }

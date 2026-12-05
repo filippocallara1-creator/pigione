@@ -1,1 +1,214 @@
-<html><body>Pigione</body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pigione — rent that settles itself, on WhatsApp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#11221b;--muted:#5d6b64;--line:#e3e0d8;--paper:#f6f3ec;--card:#fff;--accent:#1d7a52;--accent2:#e9f4ee;--warn:#b4532a;--warn2:#fbeee6;--blue:#2c5d9e;--chat:#efeae0;--me:#dcf3e4}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:14px}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:340px 1fr 330px;height:100vh}
+header.brand{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:Fraunces,serif;font-size:19px}
+.brand h1{font-family:Fraunces,serif;font-size:20px;margin:0}.brand small{display:block;color:var(--muted);font-size:12px}
+aside.list{border-right:1px solid var(--line);background:#fbfaf6;display:flex;flex-direction:column;min-height:0}
+.search{margin:10px 14px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;width:calc(100% - 28px)}
+.chats{overflow:auto;flex:1}
+.chat{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid #efece5;cursor:pointer;align-items:center}
+.chat:hover{background:#f3f0e8}.chat.active{background:#ebe7dc}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;flex:none;font-size:13px}
+.chat .t{flex:1;min-width:0}.chat .n{font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.chat .p{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{font-size:11px;padding:2px 7px;border-radius:999px;font-weight:600;white-space:nowrap}
+.s-paid,.s-settled{background:var(--accent2);color:var(--accent)}.s-due{background:#eef1f6;color:var(--blue)}
+.s-partial,.s-overpaid,.s-late,.s-ask{background:var(--warn2);color:var(--warn)}.s-dist{background:#e7eefb;color:var(--blue)}
+main{display:flex;flex-direction:column;min-height:0;background:var(--chat)}
+.top{background:#fbfaf6;border-bottom:1px solid var(--line);padding:12px 18px;display:flex;align-items:center;gap:12px}
+.top .who{flex:1}.top .who b{display:block}.top .who span{color:var(--muted);font-size:12.5px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:600;background:var(--ink);color:#fff;transition:transform .12s}
+.btn:active{transform:scale(.97)}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.green{background:var(--accent)}
+.btn[disabled]{opacity:.5;cursor:wait}
+.msgs{flex:1;overflow:auto;padding:22px 7%;display:flex;flex-direction:column;gap:10px}
+.m{max-width:640px;background:#fff;border-radius:12px;padding:10px 13px;box-shadow:0 1px 0 rgba(0,0,0,.06);line-height:1.45;animation:pop .25s ease}
+.m.me{align-self:flex-end;background:var(--me)}.m .time{font-size:11px;color:var(--muted);text-align:right;margin-top:4px}
+.m .h{font-weight:600;margin-bottom:4px}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.q{border-left:3px solid var(--warn)}.q .opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.q .opts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 11px;font-size:13px}
+.q .opts button:hover{border-color:var(--ink)}
+a.tx{color:var(--blue);font-size:12px;text-decoration:none;border-bottom:1px dotted var(--blue)}
+.num{border-bottom:1px dotted var(--muted);cursor:help}
+.paybox{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fcfbf8}
+.paybox .amt{font-family:Fraunces,serif;font-size:24px}
+aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;overflow:auto}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.kpi small{color:var(--muted);display:block}.kpi b{font-family:Fraunces,serif;font-size:22px}
+.bar{height:8px;background:#ece8de;border-radius:99px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--accent);transition:width .6s}
+.side h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 8px}
+.led{font-size:12.5px;border-bottom:1px solid #efece5;padding:6px 0;display:flex;justify-content:space-between;gap:8px}
+.led .mm{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.splash{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:9;transition:opacity .5s}
+.splash .logo{width:70px;height:70px;font-size:40px;background:#fff;color:var(--ink);animation:spin 1s ease}
+@keyframes spin{from{transform:rotate(-90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:1100px){.app{grid-template-columns:280px 1fr}aside.side{display:none}}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><div class="logo">P</div></div>
+<div class="app">
+  <aside class="list">
+    <header class="brand"><div class="logo">P</div><div><h1>Pigione</h1><small>Rent that settles itself, on WhatsApp</small></div></header>
+    <input class="search" id="search" placeholder="Search tenant or flat">
+    <div class="chats" id="chats"></div>
+  </aside>
+  <main>
+    <div class="top"><div class="av" id="topav" style="background:var(--ink)">P</div><div class="who"><b id="toptitle">Pigione assistant</b><span id="topsub"></span></div>
+      <button class="btn ghost" id="refresh">Check the chain</button>
+      <button class="btn green" id="rentday">Run rent day (demo)</button></div>
+    <div class="msgs" id="msgs"></div>
+  </main>
+  <aside class="side" id="side"></aside>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const eur = (c) => '€' + (c / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const colors = ['#2f6f5e', '#7a4e2d', '#3d5a8a', '#8a3d5a', '#5a6b2f', '#6b4f8a', '#2d6b7a', '#8a6b2d'];
+let answers = {}; try { answers = JSON.parse(localStorage.getItem('pigione.answers') || '{}'); } catch {}
+let state = null; let current = 'agent'; let busy = false;
+const saveAnswers = () => { try { localStorage.setItem('pigione.answers', JSON.stringify(answers)); } catch {} };
+function notice(e) {
+  const box = document.createElement('div'); box.className = 'm q';
+  box.innerHTML = `<div class="h">Blocked, nothing was sent</div>${esc(e.message)}${e.evidence ? tx(e.evidence, 'see the existing payment') : ''}`;
+  $('#msgs').appendChild(box); $('#msgs').scrollTop = 1e9;
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
+const src = (s) => s ? `${s.file} line ${s.line}${s.column ? ', column "' + s.column + '"' : ''}` : '';
+const num = (c, s) => `<span class="num" title="From ${esc(src(s))}">${eur(c)}</span>`;
+const tx = (url, label = 'view on Solana') => url ? ` <a class="tx" href="${url}" target="_blank" rel="noopener">${label}</a>` : '';
+const surname = (n) => n.split(' ').slice(-1)[0];
+const greet = () => (new Date().getHours() < 13 ? 'Good morning' : 'Good afternoon');
+const statusLabel = { paid: 'Paid', settled: 'Settled', due: 'Due', late: 'Late', partial: 'Partial', overpaid: 'Overpaid' };
+
+async function api(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+  const j = await r.json(); if (!r.ok) { const e = new Error(j.error || r.statusText); e.evidence = j.evidence; throw e; } return j;
+}
+async function load() {
+  state = await api('/api/state', { answers });
+  render();
+}
+async function run(label, fn) {
+  if (busy) return; busy = true; document.querySelectorAll('.btn').forEach((b) => b.disabled = true);
+  toast(label + '…');
+  try { await fn(); await load(); toast('Done. Ledger re-read from Solana.'); } catch (e) { toast(e.message); notice(e); }
+  busy = false; document.querySelectorAll('.btn').forEach((b) => b.disabled = false);
+}
+
+function chatList() {
+  const qn = state.questions.length;
+  const f = ($('#search').value || '').toLowerCase();
+  let h = `<div class="chat ${current === 'agent' ? 'active' : ''}" data-c="agent"><div class="av" style="background:var(--ink)">P</div><div class="t"><div class="n">Pigione assistant ${qn ? `<span class="pill s-ask">${qn} need you</span>` : '<span class="pill s-paid">All clear</span>'}</div><div class="p">${state.invoices.length} invoices · ${eur(state.totals.received)} received</div></div></div>`;
+  state.invoices.filter((i) => !f || (i.tenant + ' ' + i.unit).toLowerCase().includes(f)).forEach((i, k) => {
+    const dist = i.distributed > 0;
+    h += `<div class="chat ${current === i.id ? 'active' : ''}" data-c="${i.id}"><div class="av" style="background:${colors[k % colors.length]}">${esc(i.tenant.split(' ').map((x) => x[0]).join('').slice(0, 2))}</div><div class="t"><div class="n">${esc(i.tenant)} <span class="pill ${dist ? 's-dist' : 's-' + i.status}">${dist ? 'Distributed' : statusLabel[i.status]}</span></div><div class="p">${esc(i.unit)} · ${esc(i.country)} · ${eur(i.totalCents)}</div></div></div>`;
+  });
+  $('#chats').innerHTML = h;
+  document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { current = el.dataset.c; render(); });
+}
+
+function agentView() {
+  const s = state; const inv = s.invoices;
+  const exact = inv.filter((i) => i.status === 'paid' || i.status === 'settled');
+  const ready = inv.filter((i) => i.actions.some((a) => a.type === 'distribute'));
+  let h = `<div class="m"><div class="h">I read your files</div>${s.files.map(esc).join(' and ')}: ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats. ${s.invoices.length} rent requests are ready for ${new Date(s.period.year, s.period.month - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}. Every amount is linked to the line of the file it came from (hover any number).<div class="time">${s.today}</div></div>`;
+  h += `<div class="m"><div class="h">Where the money goes</div>Condominium charges go to <b>${esc(s.payees.find((p) => p.receives === 'charges')?.name)}</b>, the rent is split ${s.payees.filter((p) => p.receives === 'rent').map((p) => `${p.sharePct}% to ${esc(p.name)}`).join(' and ')} (payees.csv). Your receiving account only accepts transfers that carry an invoice ID on-chain, so no euro arrives unexplained.${tx(s.addresses.landlordAccountLink, 'see the account')}</div>`;
+  if (s.ledger.length) {
+    h += `<div class="m"><div class="h">Rent day so far</div>${exact.length} of ${inv.length} tenants paid exactly and are settled automatically. ${eur(s.totals.received)} of ${eur(s.totals.due)} received. ${s.questions.length ? `<b>${s.questions.length} things need you</b>, the rest I handled.` : 'Nothing needs you.'}</div>`;
+  }
+  s.questions.forEach((q) => {
+    h += `<div class="m q"><div class="h">${q.kind === 'pack' ? 'In your files' : 'On the chain'}</div>${esc(q.text)}${(q.evidence || []).map((e) => tx(e)).join('')}`;
+    if (q.options.length) h += `<div class="opts">${q.options.slice(0, 6).map((o) => `<button data-q="${esc(q.id)}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('')}${q.options.length > 6 ? `<select data-q="${esc(q.id)}"><option>Other tenant…</option>${q.options.slice(6).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>` : ''}</div>`;
+    else h += `<div class="note" style="margin-top:6px">Fix ${esc(src(q.source))} and press "Check the chain".</div>`;
+    h += `</div>`;
+  });
+  if (ready.length) {
+    const total = ready.reduce((a, i) => a + i.split.reduce((b, l) => b + l.cents, 0), 0);
+    h += `<div class="m"><div class="h">Ready to distribute</div>${ready.length} settled rents, ${eur(total)} in total, can go to the co-owners and the condominium now. One Solana transaction per flat, each tagged SPLIT + invoice ID.<div class="opts" style="margin-top:8px"><button class="btn green" id="distall">Distribute ${eur(total)}</button></div></div>`;
+  }
+  const done = inv.filter((i) => i.distributed > 0);
+  if (done.length) h += `<div class="m"><div class="h">Distributed</div>${done.length} rents paid out, ${eur(done.reduce((a, i) => a + i.distributed, 0))} in total.${tx(s.addresses.landlordAccountLink, 'full history')}</div>`;
+  if (s.chainError) h += `<div class="m q">Could not read the chain right now: ${esc(s.chainError)}</div>`;
+  return h;
+}
+
+function tenantView(i) {
+  const ref = i.sources;
+  let h = `<div class="m me"><div class="h">Rent request ${esc(i.id)}</div>${greet()} ${esc(/a$/.test(i.tenant.split(' ')[0]) ? 'Ms.' : 'Mr.')} ${esc(surname(i.tenant))}, the rent for ${esc(i.unit)} for this month is ${num(i.totalCents, ref.rent)}: rent ${num(i.rentCents, ref.rent)} plus condominium charges ${num(i.chargesCents, ref.charges)}, due on ${esc(i.dueDate)}. You can pay in seconds from anywhere in the world, in euros, with no bank fees.
+  <div class="paybox"><div class="amt">${eur(i.owedCents || i.totalCents)}</div><div class="note">Reference ${esc(i.id)} is written on-chain with your payment.</div>
+  <div class="opts" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${i.owedCents > 0 ? `<button class="btn green" data-pay="${i.id}" data-c="${i.owedCents}">Pay ${eur(i.owedCents)} (demo wallet)</button>` : ''}<a class="btn ghost" style="text-decoration:none" href="${esc(i.payUrl)}">Open in a Solana wallet</a></div></div>
+  <div class="time">Sent by Pigione</div></div>`;
+  i.payments.forEach((p) => { h += `<div class="m"><div class="h">Payment received ${eur(p.cents)}</div>Note on-chain: "${esc(p.memo)}"${p.assignedBy === 'landlord' ? ' (matched by you)' : ''}.${tx(p.explorer)}<div class="time">${p.time ? new Date(p.time).toLocaleTimeString('en-GB') : ''}</div></div>`; });
+  if (i.status === 'partial') h += `<div class="m me">${greet()}, we received ${eur(i.net)}. The remaining ${eur(-i.diff)} is still open. You can pay it with the button above.<div class="time">Reminder</div></div>`;
+  i.refunds.forEach((r) => { h += `<div class="m me">We refunded ${eur(-r.cents)} you paid in excess.${tx(r.explorer)}</div>`; });
+  if (i.status === 'paid' || i.status === 'settled') h += `<div class="m me">Thank you, your rent for ${esc(i.unit)} is settled. Receipt: ${esc(i.id)}.<div style="margin-top:8px"><button class="btn ghost" data-pay="${i.id}" data-c="${i.totalCents}">Tap "Pay" again (duplicate test)</button></div></div>`;
+  if (i.split) h += `<div class="m"><div class="h">Split ${i.distributed ? 'done' : 'planned'}</div>${i.split.map((l) => `${eur(l.cents)} to ${esc(l.payee)} <span class="note">(${esc(l.why)})</span>`).join('<br>')}${i.splits.map((x) => tx(x.explorer)).join('')}${!i.distributed && i.actions.some((a) => a.type === 'distribute') ? `<div style="margin-top:8px"><button class="btn" data-dist="${i.id}">Distribute now</button></div>` : ''}</div>`;
+  const wa = 'https://wa.me/' + i.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(`${greet()} ${surname(i.tenant)}, your rent for ${i.unit} is ${eur(i.owedCents || i.totalCents)} (ref. ${i.id}). Pay here: ${location.origin}/?pay=${i.id}`);
+  h += `<div class="note" style="align-self:center">Real WhatsApp: <a class="tx" href="${wa}" target="_blank" rel="noopener">send this request from your phone</a></div>`;
+  return h;
+}
+
+function side() {
+  const s = state; const pct = s.totals.due ? Math.round((s.totals.received / s.totals.due) * 100) : 0;
+  let h = `<div class="kpi"><small>Received this month</small><b>${eur(s.totals.received)}</b><div class="note">of ${eur(s.totals.due)} due</div><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
+  <div class="kpi"><small>Needs you</small><b>${s.questions.length}</b><div class="note">out of ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats</div></div>
+  <div class="kpi"><small>Paid out to co-owners and condominium</small><b>${eur(s.totals.distributed)}</b></div>
+  <h3>On-chain ledger (Solana devnet)</h3>`;
+  s.ledger.slice().reverse().slice(0, 40).forEach((e) => { h += `<div class="led"><span class="mm">${esc(e.memo || '(no note)')}</span><a class="tx" href="${e.explorer}" target="_blank">${e.cents > 0 ? '+' : ''}${eur(e.cents)}</a></div>`; });
+  if (!s.ledger.length) h += `<div class="note">Nothing yet. Press "Run rent day".</div>`;
+  h += `<h3>How to check any number</h3><div class="note">Amounts owed come from your files (hover them). Amounts received and paid out come only from Solana, read again on every refresh. Nothing is stored anywhere else.</div>`;
+  $('#side').innerHTML = h;
+}
+
+function render() {
+  chatList(); side();
+  const i = state.invoices.find((x) => x.id === current);
+  if (i) { $('#toptitle').textContent = i.tenant; $('#topsub').textContent = `${i.unit} · ${i.phone} · ${i.country}`; $('#msgs').innerHTML = tenantView(i); }
+  else { current = 'agent'; $('#toptitle').textContent = 'Pigione assistant'; $('#topsub').textContent = 'Your rent, reconciled on Solana'; $('#msgs').innerHTML = agentView(); }
+  bind();
+}
+
+function bind() {
+  document.querySelectorAll('[data-q]').forEach((b) => {
+    const ev = b.tagName === 'SELECT' ? 'onchange' : 'onclick';
+    b[ev] = async () => {
+      const id = b.dataset.q; const v = b.tagName === 'SELECT' ? b.value : b.dataset.v;
+      if (id.startsWith('over:') && v === 'refund') return run('Refunding', () => api('/api/action', { type: 'refund', invoiceId: id.slice(5), answers }));
+      answers[id] = v; saveAnswers(); run('Applying your answer', async () => {});
+    };
+  });
+  document.querySelectorAll('[data-pay]').forEach((b) => b.onclick = () => run('Paying on Solana', () => api('/api/action', { type: 'pay', invoiceId: b.dataset.pay, cents: +b.dataset.c, answers })));
+  document.querySelectorAll('[data-dist]').forEach((b) => b.onclick = () => run('Distributing', () => api('/api/action', { type: 'distribute', invoiceId: b.dataset.dist, answers })));
+  const da = $('#distall'); if (da) da.onclick = () => run('Distributing every settled rent', async () => {
+    const ready = state.invoices.filter((i) => i.actions.some((a) => a.type === 'distribute'));
+    for (let k = 0; k < ready.length; k += 4) await Promise.all(ready.slice(k, k + 4).map((i) => api('/api/action', { type: 'distribute', invoiceId: i.id, answers })));
+  });
+  const m = $('#msgs'); m.scrollTop = m.scrollHeight;
+}
+
+$('#search').oninput = () => chatList();
+$('#refresh').onclick = () => run('Reading Solana', async () => {});
+$('#rentday').onclick = () => run('Tenants are paying', () => api('/api/action', { type: 'rent-day', answers }));
+const params = new URLSearchParams(location.search); if (params.get('pay')) current = params.get('pay');
+load().then(() => { $('#splash').style.opacity = 0; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
+</script>
+</body>
+</html>

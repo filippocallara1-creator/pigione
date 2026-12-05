@@ -1,0 +1,89 @@
+# Pigione: rent that settles itself, on WhatsApp
+
+**Track:** Money That Moves (Solana × Superteam UK) · ALFRD Hackathon, London, 5 December 2026
+**Live demo:** https://pigione.vercel.app · **Network:** Solana devnet, test funds only
+
+> *Pigione* is old Italian for "rent".
+
+A property manager in Rome has 40 flats, most of them let to foreign students and workers. Every month they chase international bank transfers that arrive late, eaten by fees, with the wrong amount or no reference at all. Then someone spends hours working out who paid what and how much goes to each co-owner and to the building's condominium.
+
+Pigione reads the landlord's own spreadsheet, sends every tenant a rent request on WhatsApp and gets them paid in euros on Solana in seconds. It reconciles every payment on-chain by invoice ID, splits the money between co-owners and the condominium, and **only brings the exceptions to a human**.
+
+## What the judges can verify
+
+| What | Where |
+| --- | --- |
+| Receiving account (memo required on every incoming transfer, Token-2022 extension) | `LANDLORD_ACCOUNT_LINK` |
+| A tenant paying an invoice (memo = invoice ID) | `PAYMENT_TX_LINK` |
+| A split to co-owners and condominium in one transaction (memo = `SPLIT <invoice>`) | `SPLIT_TX_LINK` |
+| A refund of an overpayment (memo = `REFUND <invoice>`) | `REFUND_TX_LINK` |
+
+Token: `tEURC`, a Token-2022 test euro stablecoin created for this demo on devnet (6 decimals). Mint: `MINT_ADDRESS`.
+The in-app ledger (right column) is read from Solana on every refresh, and every amount links to its transaction.
+
+## How it works
+
+1. **Raw input.** `pack/leases.csv` and `pack/payees.csv` are spreadsheet exports in Italian format (semicolons, `1.250,00 €`, Italian headers), exactly as a landlord keeps them. They are read as-is, with no hand edits.
+2. **Invoices, no guessing.** Each row becomes an invoice `PIG-YYYYMM-INTnn`. Every amount keeps a pointer to the file line it came from (hover it in the app). Ambiguous rows become questions instead of invoices:
+   * a flat that appears twice (who is the current tenant?),
+   * a missing due day,
+   * an unreadable rent (`milleduecento`).
+3. **Payment on WhatsApp.** The tenant gets a rent request (a Solana Pay link plus a one-tap demo wallet). The landlord sponsors the network fee, so the tenant never needs SOL.
+4. **The chain is the ledger.** The landlord's token account has the **MemoTransfer extension** set to *required*, so no transfer can arrive without a reference. Pigione reads the account history and matches each memo to an invoice. Nothing is stored in a database.
+5. **Exceptions only.** Exact payments are settled automatically. These cases are brought to the landlord with a choice:
+   * **Partial payment:** ask for the balance, or accept it for this month.
+   * **Overpayment:** refund the excess on-chain, or keep it as credit.
+   * **Unknown reference:** pick the tenant it belongs to, or ignore it.
+   * **Late payment:** send a reminder.
+6. **Split.** Settled rent is paid out in one transaction per flat. Condominium charges go to the condominium and the rent goes to the co-owners by their share in `payees.csv`. Rounding is explicit, not hidden.
+7. **Retries are safe.** Before any payment or payout, Pigione re-reads the chain. Tapping "Pay" again on a settled invoice, or "Distribute" twice, is refused with a link to the existing transaction. Nothing is sent twice.
+
+## Engineering decision worth a look
+
+We made the **blockchain the only source of truth** for money, and the **files the only source of truth** for what is owed. `lib/reconcile.js` is a pure function `(files, chain history, landlord answers) -> state`, so every number on screen can be recomputed by anyone from the CSVs and the explorer. Required memos (Token-2022 MemoTransfer) move "every payment has a reference" from a convention into a rule enforced by the token program.
+
+## CRAFT
+
+* **Context.** Built on Solana: euro stablecoins settle in seconds for a fraction of a cent, and memos plus Token Extensions make every payment self-describing.
+* **Receptiveness.** The hardest stakeholder to win is the property manager or agency, the person accountable for numbers they didn't produce.
+* **Audience (JTBD).** "On rent day, know who paid, chase only who didn't, and pay the owners correctly, without opening the bank statement."
+* **Friction.** Exceptions buried in volume: foreign transfers with no reference, partial payments, duplicates, rows nobody updated.
+* **Tactical.** Required on-chain references, automatic reconciliation, questions only for exceptions, and split plus refund in one tap. The moat is the reconciliation rules and the WhatsApp relationship with tenants.
+
+## Commercial potential
+
+**First customer:** a small Rome property manager or agency with 20 to 100 flats let to international tenants. Our family company manages residential units in Rome, so we know this workflow first-hand.
+**Pricing idea:** €1 per flat per month, or 0.3% of collected rent.
+**First constraint to test before real money:** euro on/off-ramp for the landlord (EURC to an IBAN) and tenant onboarding to a wallet. In production we would use EURC and a provider such as the Solana Developer Platform for custody wallets and payouts.
+
+## What is mocked (honest list)
+
+* **Tenants' wallets** are demo keypairs derived server-side, so the demo can show 40 tenants paying. A real tenant pays with their own wallet through the Solana Pay link, which is in the app.
+* **tEURC** is a test token we minted on devnet. It stands in for EURC.
+* **WhatsApp:** the chat interface is our own web UI styled as a chat. The "send from your phone" link opens real WhatsApp with the prefilled request. We used no WhatsApp Business API today.
+* **Tenants and phone numbers are fictional.** Numbers are in the Ofcom range reserved for drama, +44 7700 900xxx.
+* **The "Run rent day" button** simulates 37 tenants paying, including 3 deliberate exceptions (`lib/demo.js`).
+
+## Built today vs reused
+
+* **Built today, from scratch:** everything in this repo (`lib/`, `api/`, `public/`, `pack/`). Nothing was reused from earlier projects.
+* **Libraries:** `@solana/web3.js` and `@solana/spl-token` (Apache-2.0). Fonts: Inter and Fraunces (Google Fonts, OFL).
+* **AI:** we used Claude to help plan, write and test the code. We reviewed the logic and checked results against the devnet explorer.
+
+## Run it
+
+```bash
+npm install
+# Vercel env vars (devnet only, never real keys):
+#   PIGIONE_SEED=<any long random string>   derives the demo keypairs
+#   SETUP_KEY=<random string>               protects /api/setup
+npx vercel dev
+# fund the landlord address with devnet SOL (faucet.solana.com), then:
+curl "http://localhost:3000/api/setup?key=$SETUP_KEY"
+```
+
+## Team contributions
+
+* **Filippo Callarà:** product, problem research (family property management in Rome), the reconciliation rules and the exception choices, demo and video.
+* **TEAMMATE 2:** _to fill_
+* **TEAMMATE 3:** _to fill_

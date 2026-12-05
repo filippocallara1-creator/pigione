@@ -7,6 +7,6 @@ module.exports = async (req, res) => {
     const result = await act(body);
     res.status(200).json(result);
   } catch (e) {
-    res.status(400).json({ error: e.message });
+    res.status(400).json({ error: e.message, evidence: e.evidence || null });
   }
 };

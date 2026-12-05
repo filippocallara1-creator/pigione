@@ -1,0 +1,22 @@
+{
+  "name": "pigione",
+  "version": "1.0.0",
+  "description": "Rent that settles itself, on WhatsApp. Solana devnet.",
+  "directories": {
+    "lib": "lib"
+  },
+  "scripts": {
+    "test": "node scripts/test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@solana/spl-token": "^0.4.9",
+    "@solana/web3.js": "^1.98.0",
+    "bs58": "^5.0.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

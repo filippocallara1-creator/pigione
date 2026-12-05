@@ -1,0 +1,42 @@
+Interno;Inquilino;Telefono;Paese;Canone mensile;Spese condominiali;Giorno scadenza;Note
+Int. 1;Sofia Lindqvist;+46 70 431 3471;Svezia;1.250,00 €;90,00 €;5;
+Int. 2;James O'Connor;+44 7700 1492186;Regno Unito;1420 €;55 €;5;
+Int. 3;Mei Tanaka;+81 90 474 1950;Giappone;1.420,00;60,00;5;studentessa, paga dal Giappone
+Int. 4;Lucas Moreau;+33 6 138 2408;Francia;1250;70;5;
+Int. 5;Anna Weber;+49 151 1714943;Germania;920,00 €;80,00 €;5;
+Int. 6;Mateo Fernandez;+34 6534 1968;Spagna;1500 €;55 €;5;
+Int. 7;Aisha Khan;+92 300 3282013;Pakistan;1.500,00;80,00;5;
+Int. 8;Noah Becker;+49 160 5061812;Germania;1050;55;5;
+Int. 9;Elena Petrova;+359 88 6703181;Bulgaria;1.100,00 €;70,00 €;5;
+Int. 10;Kenji Sato;+81 80 247 9858;Giappone;920 €;80 €;5;
+Int. 11;Clara Dubois;+46 70 415 3961;Svezia;920,00;80,00;5;
+Int. 12;Omar Haddad;+44 7700 6844078;Regno Unito;1180;55;5;
+Int. 13;Freya Nilsen;+81 90 660 2028;Giappone;1.500,00 €;55,00 €;5;
+Int. 14;Diego Ortega;+33 6 733 4374;Francia;1320 €;90 €;5;
+Int. 15;Hana Kim;+49 151 6448005;Germania;1.180,00;70,00;5;
+Int. 16;Liam Murphy;+34 6699 8424;Spagna;1180;65;5;
+Int. 17;Zara Ahmed;+92 300 3543945;Pakistan;1.050,00 €;55,00 €;5;
+Int. 18;Pablo Ruiz;+49 160 6885919;Germania;1420 €;70 €;;contratto rinnovato a novembre
+Int. 19;Ingrid Larsen;+359 88 9966627;Bulgaria;1.320,00;65,00;5;
+Int. 20;Yusuf Demir;+81 80 723 2199;Giappone;920;80;5;
+Int. 21;Chloe Martin;+46 70 528 3702;Svezia;1.180,00 €;60,00 €;5;
+Int. 22;Arjun Patel;+44 7700 6007909;Regno Unito;850 €;90 €;5;
+Int. 23;Nina Novak;+81 90 179 6140;Giappone;1.180,00;90,00;5;
+Int. 24;Tomas Horvat;+33 6 458 9137;Francia;1500;70;5;
+Int. 25;Leila Rahimi;+49 151 1702533;Germania;1.100,00 €;70,00 €;5;
+Int. 26;Hugo Laurent;+34 6813 2064;Spagna;850 €;90 €;5;
+Int. 27;Mia Schmidt;+92 300 8186072;Pakistan;1.500,00;90,00;5;
+Int. 28;Ravi Iyer;+49 160 9418301;Germania;1100;90;5;
+Int. 29;Julia Kowalska;+359 88 4956685;Bulgaria;850,00 €;70,00 €;5;
+Int. 7;Anna Weber-Novak;+49 151 2345678;Germania;950,00 €;65,00 €;5;subentro?
+Int. 30;Felix Braun;+81 80 463 3753;Giappone;1500 €;55 €;5;
+Int. 31;Amara Okafor;+46 70 605 1965;Svezia;milleduecento;65,00;5;da ricontrollare
+Int. 32;Oskar Berg;+44 7700 2325056;Regno Unito;1250;70;5;
+Int. 33;Lea Fischer;+81 90 992 9134;Giappone;920,00 €;60,00 €;5;
+Int. 34;Samuel Cohen;+33 6 559 7580;Francia;1420 €;65 €;5;
+Int. 35;Ines Silva;+49 151 2408053;Germania;1.420,00;65,00;5;
+Int. 36;Marco Rossi;+34 6823 7804;Spagna;1180;90;5;
+Int. 37;Yara Mansour;+92 300 4894780;Pakistan;980,00 €;55,00 €;5;
+Int. 38;Ethan Walker;+49 160 2803478;Germania;1050 €;90 €;5;
+Int. 39;Saanvi Gupta;+359 88 3381197;Bulgaria;1.320,00;80,00;5;
+Int. 40;Paul Klein;+81 80 286 5304;Giappone;1100;55;5;

@@ -100,7 +100,7 @@ curl "http://localhost:3000/api/setup?key=$SETUP_KEY"
 
 ## Team contributions
 
-* **Filippo Callarà:** product, problem research (family property management in Rome), the reconciliation rules and the exception choices, demo and video.
-* **Karim:** _contribution to add_
-* **Yabludlah:** _contribution to add_
-* **Mike:** _contribution to add_
+* **Filippo Callarà:** everything else: product, problem research (family property management in Rome), reconciliation rules and exception choices, build, testing on devnet, demo and video narration.
+* **Karim:** organised and shaped the idea: who the user is, the rent-collection problem and the exception-first approach.
+* **Yabludlah:** worked out the Solana integration: Token-2022 account with required memo, invoice ID as memo, and the delegate allowance for the agent.
+* **Mike:** helped with styling and coding of the chat interface.

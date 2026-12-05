@@ -137,7 +137,7 @@ async function decide(key, value) {
   answers[key] = value; saveAnswers();
   await send('Recording your decision', async () => {
     try { return await api('/api/action', { type: 'decide', key, value, answers }); }
-    catch (e) { return { note: 'saved in this browser only' }; }
+    catch (e) { throw new Error('Could not record it on Solana right now (' + e.message + '). Saved in this browser only.'); }
   });
 }
 async function showRaw(file, lines = []) {

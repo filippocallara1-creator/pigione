@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%20aria-hidden%3D%22true%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22sg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%239945FF%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%2314F195%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230f1f19%22/%3E%3Cpath%20d%3D%22M22%2050V16h12a11%2011%200%200%201%200%2022h-12%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2227%22%20r%3D%225%22%20fill%3D%22url%28%23sg%29%22/%3E%3Cpath%20d%3D%22M14%2050h20%22%20stroke%3D%22url%28%23sg%29%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <title>Pigione — rent that settles itself, on WhatsApp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
@@ -68,13 +69,22 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 .st{border-left:3px solid var(--blue)}.st.ok{border-left-color:var(--accent)}.st.bad{border-left-color:var(--warn)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:6px;animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
 @media (max-width:1100px){.app{grid-template-columns:280px 1fr}aside.side{display:none}}
+
+.mark{width:36px;height:36px;flex:none;display:block}
+.splash .sp{display:flex;flex-direction:column;align-items:center;gap:12px;color:#fff;animation:rise .7s ease}
+.splash .mark{width:84px;height:84px;filter:drop-shadow(0 10px 30px rgba(20,241,149,.25))}
+.splash b{font-family:Fraunces,serif;font-size:34px;letter-spacing:.3px}.splash small{opacity:.7;font-size:14px}
+@keyframes rise{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+.brand{position:relative}.brand::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#9945FF,#14F195)}
+.bar i{background:linear-gradient(90deg,var(--accent),#14F195)}
+.sol{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:600;color:#fff;background:linear-gradient(90deg,#9945FF,#14F195);vertical-align:middle;margin-left:6px}
 </style>
 </head>
 <body>
-<div class="splash" id="splash"><div class="logo">P</div></div>
+<div class="splash" id="splash"><div class="sp"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0f1f19"/><path d="M22 50V16h12a11 11 0 0 1 0 22h-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="27" r="5" fill="url(#sg2)"/><path d="M14 50h20" stroke="url(#sg2)" stroke-width="4" stroke-linecap="round"/></svg><b>Pigione</b><small>Recurring receivables, reconciled on Solana</small></div></div>
 <div class="app">
   <aside class="list">
-    <header class="brand"><div class="logo">P</div><div><h1>Pigione</h1><small>Recurring receivables, reconciled on Solana</small></div></header>
+    <header class="brand"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9945FF"/><stop offset="1" stop-color="#14F195"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="#0f1f19"/><path d="M22 50V16h12a11 11 0 0 1 0 22h-12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="27" r="5" fill="url(#sg)"/><path d="M14 50h20" stroke="url(#sg)" stroke-width="4" stroke-linecap="round"/></svg><div><h1>Pigione</h1><small>Recurring receivables, reconciled on Solana <span class="sol">devnet</span></small></div></header>
     <input class="search" id="search" placeholder="Search tenant or flat">
     <div class="chats" id="chats"></div>
   </aside>
@@ -184,6 +194,21 @@ function chatList() {
   document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { current = el.dataset.c; flash = []; render(); });
 }
 
+function decisionLabel(k, v) {
+  const unit = (x) => { const m = /INT(\d+)/.exec(x); return m ? 'Int. ' + Number(m[1]) : x; };
+  const [kind, ref] = [k.split(':')[0], k.slice(k.indexOf(':') + 1)];
+  const val = String(v);
+  if (kind === 'dup') return `${unit(ref)}: current tenant is <b>${esc(val)}</b>`;
+  if (kind === 'due') return `${unit(ref)}: rent due on day <b>${esc(val)}</b>`;
+  if (kind === 'rent') return `${unit(ref)}: rent confirmed at <b>${eur(Number(val))}</b>`;
+  if (kind === 'who') return `Payment ${esc(ref.slice(0, 4))}…${esc(ref.slice(-4))} belongs to <b>${esc(unit(val))}</b>`;
+  if (kind === 'partial') return `${unit(ref)}: partial payment, <b>${val === 'request' ? 'ask for the rest' : 'accepted for this month'}</b>`;
+  if (kind === 'over') return `${unit(ref)}: overpayment, <b>${val === 'refund' ? 'refund' : 'keep as credit'}</b>`;
+  if (kind === 'mnt') return `Contractor invoice ${esc(ref)}: <b>${val === 'approve' ? 'approved' : 'declined'}</b>`;
+  if (kind === 'retry') return `Agent retry for ${esc(ref.split(':')[0])}: <b>approved</b>`;
+  return `${esc(k)} = <b>${esc(val)}</b>`;
+}
+
 function agentView() {
   const s = state; const inv = s.invoices;
   const exact = inv.filter((i) => i.status === 'paid' || i.status === 'settled');
@@ -206,7 +231,7 @@ function agentView() {
   const done = inv.filter((i) => i.distributed > 0);
   if (done.length) h += `<div class="m"><div class="h">Distributed</div>${done.length} rents paid out, ${eur(done.reduce((a, i) => a + i.distributed, 0))} in total.${tx(s.addresses.landlordAccountLink, 'full history')}</div>`;
   const dk = Object.keys(s.decisions || {});
-  if (dk.length) h += `<div class="m"><div class="h">Your decisions, recorded on Solana</div>${dk.map((k) => `${esc(k)} = <b>${esc(s.answers[k])}</b>${tx(s.decisions[k], 'proof')}`).join('<br>')}<div class="note">Each decision is a memo signed by your account: a permanent, public audit trail.</div></div>`;
+  if (dk.length) h += `<div class="m"><div class="h">Your decisions, recorded on Solana</div>${dk.map((k) => `${decisionLabel(k, s.answers[k])}${tx(s.decisions[k], 'proof')}`).join('<br>')}<div class="note">Each decision is a memo signed by your account: a permanent, public audit trail.</div></div>`;
   if (s.chainError) h += `<div class="m q">Could not read the chain right now: ${esc(s.chainError)}</div>`;
   return h;
 }

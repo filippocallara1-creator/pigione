@@ -57,6 +57,16 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 .splash{position:fixed;inset:0;background:var(--ink);display:grid;place-items:center;z-index:9;transition:opacity .5s}
 .splash .logo{width:70px;height:70px;font-size:40px;background:#fff;color:var(--ink);animation:spin 1s ease}
 @keyframes spin{from{transform:rotate(-90deg) scale(.6);opacity:0}to{transform:none;opacity:1}}
+.ov{position:fixed;inset:0;background:rgba(17,34,27,.45);display:grid;place-items:center;z-index:8;animation:pop .2s ease}
+.modal{background:#fff;border-radius:16px;padding:20px 22px;width:min(520px,92vw);max-height:84vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h2{font-family:Fraunces,serif;font-size:20px;margin:0 0 4px}.modal .rows{margin:14px 0;border-top:1px solid var(--line)}
+.modal .row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.modal .row span:first-child{color:var(--muted)}
+.modal .row b{text-align:right;word-break:break-all}.modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.raw{font:12px ui-monospace,Menlo,monospace;border-collapse:collapse;width:100%}.raw td{border-bottom:1px solid #eee;padding:4px 6px;white-space:nowrap}
+.raw tr.hl td{background:var(--warn2)}.raw td.ln{color:var(--muted);text-align:right}
+.modal.wide{width:min(1100px,95vw)}
+.st{border-left:3px solid var(--blue)}.st.ok{border-left-color:var(--accent)}.st.bad{border-left-color:var(--warn)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:6px;animation:blink 1s infinite}@keyframes blink{50%{opacity:.2}}
 @media (max-width:1100px){.app{grid-template-columns:280px 1fr}aside.side{display:none}}
 </style>
 </head>
@@ -64,7 +74,7 @@ aside.side{border-left:1px solid var(--line);background:#fbfaf6;padding:16px;ove
 <div class="splash" id="splash"><div class="logo">P</div></div>
 <div class="app">
   <aside class="list">
-    <header class="brand"><div class="logo">P</div><div><h1>Pigione</h1><small>Rent that settles itself, on WhatsApp</small></div></header>
+    <header class="brand"><div class="logo">P</div><div><h1>Pigione</h1><small>Recurring receivables, reconciled on Solana</small></div></header>
     <input class="search" id="search" placeholder="Search tenant or flat">
     <div class="chats" id="chats"></div>
   </aside>
@@ -89,6 +99,53 @@ function notice(e) {
   const box = document.createElement('div'); box.className = 'm q';
   box.innerHTML = `<div class="h">Blocked, nothing was sent</div>${esc(e.message)}${e.evidence ? tx(e.evidence, 'see the existing payment') : ''}`;
   $('#msgs').appendChild(box); $('#msgs').scrollTop = 1e9;
+}
+let flash = [];
+function modal(html, wide) {
+  const ov = document.createElement('div'); ov.className = 'ov';
+  ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}</div>`;
+  ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov); return ov;
+}
+// Review step before anything that moves money: who, how much, which reference, who pays the fee.
+function review({ title, rows, note, confirm, action }) {
+  const ov = modal(`<h2>${esc(title)}</h2><div class="note">Review before sending. Nothing moves until you confirm.</div>
+    <div class="rows">${rows.map(([k, v]) => `<div class="row"><span>${esc(k)}</span><b>${v}</b></div>`).join('')}</div>
+    ${note ? `<div class="note">${note}</div>` : ''}
+    <div class="acts"><button class="btn ghost" data-x>Cancel</button><button class="btn green" data-ok>${esc(confirm)}</button></div>`);
+  ov.querySelector('[data-x]').onclick = () => ov.remove();
+  ov.querySelector('[data-ok]').onclick = () => { ov.remove(); send(title, action); };
+}
+// Pending -> confirmed / failed, always with the signature and a next step.
+async function send(label, action) {
+  if (busy) return; busy = true; document.querySelectorAll('.btn').forEach((b) => b.disabled = true);
+  flash = [{ cls: 'st', html: `<div class="h"><span class="dot"></span>${esc(label)}: submitted to Solana devnet</div>Waiting for confirmation. This usually takes under a second.` }];
+  render();
+  try {
+    const r = await action();
+    const sigs = [].concat(r && r.signature ? [r] : [], (r && (r.transactions || r.attempts)) || []);
+    const failed = sigs.filter((x) => x.failed);
+    flash = [{ cls: failed.length ? 'st bad' : 'st ok', html: `<div class="h">${failed.length ? 'Refused on-chain' : 'Confirmed on Solana'}</div>${sigs.length ? `${sigs.length - failed.length} confirmed${failed.length ? `, ${failed.length} refused by the token program` : ''}.` : 'Nothing needed sending.'}${sigs.slice(0, 6).map((x) => tx(x.explorer, x.failed ? 'refused tx' : 'confirmed tx')).join('')}${sigs.length > 6 ? ` <span class="note">+${sigs.length - 6} more in the ledger</span>` : ''}${failed.length ? '<div class="note">Next step: decide below. Retrying is safe, Pigione re-reads the chain first.</div>' : ''}` }];
+  } catch (e) {
+    flash = [{ cls: 'st bad', html: `<div class="h">Not sent</div>${esc(e.message)}${e.evidence ? tx(e.evidence, 'see the existing payment') : ''}<div class="note">Nothing was charged twice. Next step: fix the cause and retry, Pigione checks the chain before every retry.</div>` }];
+  }
+  busy = false;
+  try { await load(); } catch (e) { toast(e.message); }
+  document.querySelectorAll('.btn').forEach((b) => b.disabled = false);
+}
+async function decide(key, value) {
+  answers[key] = value; saveAnswers();
+  await send('Recording your decision', async () => {
+    try { return await api('/api/action', { type: 'decide', key, value, answers }); }
+    catch (e) { return { note: 'saved in this browser only' }; }
+  });
+}
+async function showRaw(file, lines = []) {
+  const txt = await (await fetch('/api/file?name=' + encodeURIComponent(file))).text();
+  const rows = txt.trim().split(/\r?\n/).map((l) => l.split(';'));
+  modal(`<h2>${esc(file)}</h2><div class="note">The raw file exactly as exported from the landlord's spreadsheet. Highlighted lines need a human.</div>
+    <div style="overflow:auto;margin-top:10px"><table class="raw">${rows.map((r, i) => `<tr class="${lines.includes(i + 1) ? 'hl' : ''}"><td class="ln">${i + 1}</td>${r.map((c) => `<td>${i === 0 ? '<b>' + esc(c) + '</b>' : esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>
+    <div class="acts"><button class="btn ghost" onclick="this.closest('.ov').remove()">Close</button></div>`, true);
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2600); }
 const src = (s) => s ? `${s.file} line ${s.line}${s.column ? ', column "' + s.column + '"' : ''}` : '';
@@ -124,20 +181,20 @@ function chatList() {
     h += `<div class="chat ${current === i.id ? 'active' : ''}" data-c="${i.id}"><div class="av" style="background:${colors[k % colors.length]}">${esc(i.tenant.split(' ').map((x) => x[0]).join('').slice(0, 2))}</div><div class="t"><div class="n">${esc(i.tenant)} <span class="pill ${dist ? 's-dist' : 's-' + i.status}">${dist ? 'Distributed' : statusLabel[i.status]}</span></div><div class="p">${esc(i.unit)} · ${esc(i.country)} · ${eur(i.totalCents)}</div></div></div>`;
   });
   $('#chats').innerHTML = h;
-  document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { current = el.dataset.c; render(); });
+  document.querySelectorAll('.chat').forEach((el) => el.onclick = () => { current = el.dataset.c; flash = []; render(); });
 }
 
 function agentView() {
   const s = state; const inv = s.invoices;
   const exact = inv.filter((i) => i.status === 'paid' || i.status === 'settled');
   const ready = inv.filter((i) => i.actions.some((a) => a.type === 'distribute'));
-  let h = `<div class="m"><div class="h">I read your files</div>${s.files.map(esc).join(' and ')}: ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats. ${s.invoices.length} rent requests are ready for ${new Date(s.period.year, s.period.month - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}. Every amount is linked to the line of the file it came from (hover any number).<div class="time">${s.today}</div></div>`;
+  let h = `<div class="m"><div class="h">I read your files</div>${s.files.map(esc).join(' and ')}: ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats. ${s.invoices.length} rent requests are ready for ${new Date(s.period.year, s.period.month - 1).toLocaleString('en-GB', { month: 'long', year: 'numeric' })}. Every amount is linked to the line of the file it came from (hover any number).<div class="opts" style="display:flex;gap:6px;margin-top:8px">${['leases.csv', 'payees.csv'].map((f) => `<button class="btn ghost" data-raw="${f}" data-lines="${s.questions.filter((q) => q.file === f).flatMap((q) => q.lines || []).join(',')}">Open ${f}</button>`).join('')}</div><div class="time">${s.today}</div></div>`;
   h += `<div class="m"><div class="h">Where the money goes</div>Condominium charges go to <b>${esc(s.payees.find((p) => p.receives === 'charges')?.name)}</b>, the rent is split ${s.payees.filter((p) => p.receives === 'rent').map((p) => `${p.sharePct}% to ${esc(p.name)}`).join(' and ')} (payees.csv). Your receiving account only accepts transfers that carry an invoice ID on-chain, so no euro arrives unexplained.${tx(s.addresses.landlordAccountLink, 'see the account')}</div>`;
   if (s.ledger.length) {
     h += `<div class="m"><div class="h">Rent day so far</div>${exact.length} of ${inv.length} tenants paid exactly and are settled automatically. ${eur(s.totals.received)} of ${eur(s.totals.due)} received. ${s.questions.length ? `<b>${s.questions.length} things need you</b>, the rest I handled.` : 'Nothing needs you.'}</div>`;
   }
   s.questions.filter((q) => q.kind !== 'agent').forEach((q) => {
-    h += `<div class="m q"><div class="h">${q.kind === 'pack' ? 'In your files' : 'On the chain'}</div>${esc(q.text)}${(q.evidence || []).map((e) => tx(e)).join('')}`;
+    h += `<div class="m q"><div class="h">${q.kind === 'pack' ? 'In your files' : 'On the chain'}</div>${esc(q.text)}${(q.evidence || []).map((e) => tx(e)).join('')}${q.file && q.lines && q.lines.length ? ` <a class="tx" href="#" data-raw="${q.file}" data-lines="${q.lines.join(',')}">see line ${q.lines.join(' and ')}</a>` : ''}`;
     if (q.options.length) h += `<div class="opts">${q.options.slice(0, 6).map((o) => `<button data-q="${esc(q.id)}" data-v="${esc(o.value)}">${esc(o.label)}</button>`).join('')}${q.options.length > 6 ? `<select data-q="${esc(q.id)}"><option>Other tenant…</option>${q.options.slice(6).map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>` : ''}</div>`;
     else h += `<div class="note" style="margin-top:6px">Fix ${esc(src(q.source))} and press "Check the chain".</div>`;
     h += `</div>`;
@@ -148,6 +205,8 @@ function agentView() {
   }
   const done = inv.filter((i) => i.distributed > 0);
   if (done.length) h += `<div class="m"><div class="h">Distributed</div>${done.length} rents paid out, ${eur(done.reduce((a, i) => a + i.distributed, 0))} in total.${tx(s.addresses.landlordAccountLink, 'full history')}</div>`;
+  const dk = Object.keys(s.decisions || {});
+  if (dk.length) h += `<div class="m"><div class="h">Your decisions, recorded on Solana</div>${dk.map((k) => `${esc(k)} = <b>${esc(s.answers[k])}</b>${tx(s.decisions[k], 'proof')}`).join('<br>')}<div class="note">Each decision is a memo signed by your account: a permanent, public audit trail.</div></div>`;
   if (s.chainError) h += `<div class="m q">Could not read the chain right now: ${esc(s.chainError)}</div>`;
   return h;
 }
@@ -186,7 +245,7 @@ function tenantView(i) {
 function side() {
   const s = state; const pct = s.totals.due ? Math.round((s.totals.received / s.totals.due) * 100) : 0;
   let h = `<div class="kpi"><small>Received this month</small><b>${eur(s.totals.received)}</b><div class="note">of ${eur(s.totals.due)} due</div><div class="bar"><i style="width:${Math.min(100, pct)}%"></i></div></div>
-  <div class="kpi"><small>Needs you</small><b>${s.questions.length}</b><div class="note">out of ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats</div></div>
+  <div class="kpi"><small>Which payments need my attention today?</small><b>${s.questions.length}</b><div class="note">out of ${s.invoices.length + s.questions.filter((q) => q.kind === 'pack').length} flats</div></div>
   <div class="kpi"><small>Paid out to co-owners and condominium</small><b>${eur(s.totals.distributed)}</b></div>
   <div class="kpi"><small>Maintenance agent allowance left (on-chain)</small><b>${eur(s.maintenance.allowanceCents)}</b><div class="note">of ${eur(s.maintenance.budgetCents)} this month</div></div>
   <h3>On-chain ledger (Solana devnet)</h3>`;
@@ -206,36 +265,57 @@ function render() {
 }
 
 function bind() {
+  if (flash.length) { const box = document.createElement('div'); box.innerHTML = flash.map((f) => `<div class="m ${f.cls}">${f.html}</div>`).join(''); $('#msgs').append(...box.children); }
   document.querySelectorAll('[data-q]').forEach((b) => {
     const ev = b.tagName === 'SELECT' ? 'onchange' : 'onclick';
     b[ev] = async () => {
       const id = b.dataset.q; const v = b.tagName === 'SELECT' ? b.value : b.dataset.v;
-      if (id.startsWith('over:') && v === 'refund') return run('Refunding', () => api('/api/action', { type: 'refund', invoiceId: id.slice(5), answers }));
+      if (id.startsWith('over:') && v === 'refund') {
+        const q = state.questions.find((x) => x.id === id); const inv = state.invoices.find((x) => x.id === id.slice(5));
+        return review({ title: 'Refund overpayment', confirm: `Refund ${eur(q.refundCents)}`, rows: [['To', `${esc(inv.tenant)} (${esc(inv.unit)})`], ['Wallet', esc(inv.tenantWallet)], ['Amount', eur(q.refundCents)], ['On-chain reference', 'REFUND ' + esc(inv.id)], ['Network fee', 'paid by you, under €0.01']], action: () => api('/api/action', { type: 'refund', invoiceId: inv.id, answers }) });
+      }
       if (id.startsWith('block:')) {
         const q = state.questions.find((x) => x.id === id); const jid = id.slice(6);
-        if (v === 'decline') { answers['mnt:' + jid] = 'decline'; saveAnswers(); return run('Declining', async () => {}); }
-        return run('Raising the allowance on-chain, then retrying', async () => {
-          await api('/api/action', { type: 'raise-allowance', cents: q.raiseCents, answers });
+        if (v === 'decline') return decide('mnt:' + jid, 'decline');
+        return review({ title: 'Raise the agent allowance', confirm: `Raise by ${eur(q.raiseCents)} and retry`, rows: [['Delegate', 'Maintenance agent ' + esc(state.maintenance.agent.slice(0, 8)) + '…'], ['Allowance now', eur(state.maintenance.allowanceCents)], ['Allowance after', eur(state.maintenance.allowanceCents + q.raiseCents)], ['Then pays', esc(q.text.split(' payment to ')[1]?.split(':')[0] || 'the contractor')]], note: 'This is an SPL token approve on your account. The agent can never spend more than this, whatever its code does.', action: async () => {
+          const r1 = await api('/api/action', { type: 'raise-allowance', cents: q.raiseCents, answers });
+          await api('/api/action', { type: 'decide', key: 'retry:' + jid + ':' + q.failedCount, value: '1', answers }).catch(() => {});
           answers['retry:' + jid + ':' + q.failedCount] = 1; saveAnswers();
-          await api('/api/action', { type: 'agent-run', answers });
-        });
+          const r2 = await api('/api/action', { type: 'agent-run', answers });
+          return { attempts: [r1, ...(r2.attempts || [])] };
+        } });
       }
-      answers[id] = v; saveAnswers(); run('Applying your answer', async () => {});
+      decide(id, v);
     };
   });
-  document.querySelectorAll('[data-pay]').forEach((b) => b.onclick = () => run('Paying on Solana', () => api('/api/action', { type: 'pay', invoiceId: b.dataset.pay, cents: +b.dataset.c, answers })));
-  document.querySelectorAll('[data-dist]').forEach((b) => b.onclick = () => run('Distributing', () => api('/api/action', { type: 'distribute', invoiceId: b.dataset.dist, answers })));
-  const da = $('#distall'); if (da) da.onclick = () => run('Distributing every settled rent', async () => {
-    const ready = state.invoices.filter((i) => i.actions.some((a) => a.type === 'distribute'));
-    for (let k = 0; k < ready.length; k += 4) await Promise.all(ready.slice(k, k + 4).map((i) => api('/api/action', { type: 'distribute', invoiceId: i.id, answers })));
+  document.querySelectorAll('[data-pay]').forEach((b) => b.onclick = () => {
+    const inv = state.invoices.find((x) => x.id === b.dataset.pay);
+    review({ title: `Pay rent for ${inv.unit}`, confirm: `Pay ${eur(+b.dataset.c)}`, rows: [['From', `${esc(inv.tenant)} (demo wallet ${esc(inv.tenantWallet.slice(0, 6))}…)`], ['To', `Landlord account ${esc(state.addresses.landlordAccount.slice(0, 6))}…`], ['Amount', eur(+b.dataset.c) + ' tEURC'], ['On-chain reference', esc(inv.id)], ['Network fee', 'sponsored by the landlord']], action: () => api('/api/action', { type: 'pay', invoiceId: inv.id, cents: +b.dataset.c, answers }) });
   });
-  const ar = $('#agentrun'); if (ar) ar.onclick = () => run('Agent is paying contractors', () => api('/api/action', { type: 'agent-run', answers }));
+  document.querySelectorAll('[data-dist]').forEach((b) => b.onclick = () => {
+    const inv = state.invoices.find((x) => x.id === b.dataset.dist);
+    review({ title: `Distribute ${inv.id}`, confirm: 'Confirm payout', rows: inv.split.map((l) => [l.payee, eur(l.cents)]).concat([['On-chain reference', 'SPLIT ' + esc(inv.id)]]), note: 'One transaction. If you press it twice, the second is refused: Pigione re-reads the chain first.', action: () => api('/api/action', { type: 'distribute', invoiceId: inv.id, answers }) });
+  });
+  document.querySelectorAll('[data-raw]').forEach((b) => b.onclick = (e) => { e.preventDefault(); showRaw(b.dataset.raw, (b.dataset.lines || '').split(',').filter(Boolean).map(Number)); });
+  const da = $('#distall'); if (da) da.onclick = () => {
+    const ready = state.invoices.filter((i) => i.actions.some((a) => a.type === 'distribute'));
+    const by = {}; ready.forEach((i) => i.split.forEach((l) => { by[l.payee] = (by[l.payee] || 0) + l.cents; }));
+    review({ title: `Distribute ${ready.length} settled rents`, confirm: 'Confirm payouts', rows: Object.entries(by).map(([k, v]) => [k, eur(v)]).concat([['Transactions', `${ready.length}, one per flat, memo SPLIT + invoice ID`]]), action: async () => {
+      const out = [];
+      for (let k = 0; k < ready.length; k += 4) out.push(...await Promise.all(ready.slice(k, k + 4).map((i) => api('/api/action', { type: 'distribute', invoiceId: i.id, answers }))));
+      return { transactions: out };
+    } });
+  };
+  const ar = $('#agentrun'); if (ar) ar.onclick = () => {
+    const ready = state.maintenance.jobs.filter((j) => j.status === 'ready');
+    review({ title: 'Agent payments', confirm: 'Let the agent pay', rows: ready.map((j) => [`${j.contractor} (${j.invoiceRef})`, eur(j.cents)]).concat([['Allowance left on-chain', eur(state.maintenance.allowanceCents)]]), note: 'The agent signs as delegate of your account. If the total exceeds the allowance, Solana refuses the transfer.', action: () => api('/api/action', { type: 'agent-run', answers }) });
+  };
   const m = $('#msgs'); m.scrollTop = m.scrollHeight;
 }
 
 $('#search').oninput = () => chatList();
 $('#refresh').onclick = () => run('Reading Solana', async () => {});
-$('#rentday').onclick = () => run('Tenants are paying', () => api('/api/action', { type: 'rent-day', answers }));
+$('#rentday').onclick = () => review({ title: 'Run rent day (demo)', confirm: 'Start', rows: [['Tenants paying', 'every invoice still unpaid'], ['Scenario', 'most pay exactly; one pays half, one overpays €100, one writes a free-text note, one does not pay']], note: 'Demo only: tenant wallets are server-side test keys. Every payment is a real devnet transaction.', action: () => api('/api/action', { type: 'rent-day', answers }) });
 const params = new URLSearchParams(location.search); if (params.get('pay')) current = params.get('pay');
 load().then(() => { $('#splash').style.opacity = 0; setTimeout(() => $('#splash').remove(), 500); }).catch((e) => { $('#splash').innerHTML = '<div style="color:#fff">Error: ' + esc(e.message) + '</div>'; });
 </script>

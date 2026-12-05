@@ -334,6 +334,10 @@ function side() {
 function render() {
   chatList(); side();
   const i = state.invoices.find((x) => x.id === current);
+  const av = $('#topav');
+  if (current === 'agent-mnt') { av.textContent = 'M'; av.style.background = '#6b4f8a'; }
+  else if (i) { av.textContent = i.tenant.split(' ').map((x) => x[0]).join('').slice(0, 2); av.style.background = colors[state.invoices.indexOf(i) % colors.length]; }
+  else { av.textContent = 'P'; av.style.background = 'linear-gradient(135deg,#0f1f19,#1d7a52)'; }
   if (current === 'agent-mnt') { $('#toptitle').textContent = 'Maintenance agent'; $('#topsub').textContent = 'Spending limit enforced on Solana'; $('#msgs').innerHTML = maintenanceView(); bind(); return; }
   if (i) { $('#toptitle').textContent = i.tenant; $('#topsub').textContent = `${i.unit} · ${i.phone} · ${i.country}`; $('#msgs').innerHTML = tenantView(i); }
   else { current = 'agent'; $('#toptitle').textContent = 'Pigione assistant'; $('#topsub').textContent = 'Your rent, reconciled on Solana'; $('#msgs').innerHTML = agentView(); }
